@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pustaka Koes Plus — Arsip Lirik &amp; Media Nostalgia</title>
-  <meta name="description" content="Arsip digital lirik lagu Koes Plus dengan pemutar MP3, MP4, YouTube, pencarian lirik berbasis AI, penyimpanan ke Google Spreadsheet &amp; Drive, serta pilihan tema warna kustom." />
+  <meta name="description" content="Arsip digital lirik lagu Koes Plus dengan pemutar MP3, MP4, YouTube, pencarian lirik &amp; media berbasis AI, serta pilihan tema warna kustom." />
   <meta property="og:title" content="Pustaka Koes Plus — Arsip Lirik &amp; Media Nostalgia" />
-  <meta property="og:description" content="Koleksi lirik lagu Koes Plus lengkap dengan pemutar media, pencarian AI, dan arsip Google Drive." />
+  <meta property="og:description" content="Koleksi lirik lagu Koes Plus lengkap dengan pemutar media MP3/MP4/YouTube, pencarian AI, dan tema warna kustom." />
   <meta property="og:type" content="website" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -62,6 +62,24 @@
     @keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .vinyl-spin { animation: spinVinyl 18s linear infinite; animation-play-state: paused; }
     .vinyl-spin.playing { animation-play-state: running; }
+    @keyframes kpSpin { to { transform: rotate(360deg); } }
+    .kp-spinner {
+      display: inline-block;
+      border-radius: 9999px;
+      border-style: solid;
+      border-color: currentColor;
+      border-right-color: transparent;
+      animation: kpSpin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    .kp-spinner-sm { width: 15px; height: 15px; border-width: 2px; }
+    .kp-spinner-lg {
+      width: 40px;
+      height: 40px;
+      border-width: 3px;
+      border-color: color-mix(in srgb, var(--accent-primary) 22%, transparent);
+      border-top-color: var(--accent-primary);
+    }
     input[type="range"].kp-slider {
       -webkit-appearance: none; appearance: none;
       background: color-mix(in srgb, var(--text-primary) 16%, transparent);
@@ -91,7 +109,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <button id="openAiBtn" class="t-accent-bg px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:opacity-90 transition">
           <i data-lucide="search" class="w-4 h-4"></i>
-          <span>Cari Lirik AI</span>
+          <span>Cari Lirik &amp; Media AI</span>
         </button>
         <button id="openThemeBtn" class="px-3 py-2 rounded-lg border t-border text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap hover:opacity-85 transition" title="Pengaturan Warna UI">
           <i data-lucide="palette" class="w-4 h-4 t-accent"></i>
@@ -117,7 +135,8 @@
         </div>
 
         <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 t-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <span id="searchIcon" class="t-muted absolute left-3 top-1/2 -translate-y-1/2 inline-flex"><i data-lucide="search" class="w-4 h-4"></i></span>
+          <span id="searchSpinner" class="hidden kp-spinner kp-spinner-sm t-accent absolute left-3 top-1/2 -translate-y-1/2"></span>
           <input id="searchInput" type="text" placeholder="Cari judul, album, atau lirik..." autocomplete="off"
             class="w-full t-elevated border t-border rounded-lg pl-9 pr-8 py-2 text-sm outline-none focus:ring-1" />
           <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 t-muted">
@@ -139,7 +158,7 @@
       </div>
 
       <div class="px-4 py-2.5 flex items-center justify-between text-xs t-muted border-b t-border">
-        <span id="libraryModeLabel">Arsip Lokal</span>
+        <span id="libraryModeLabel">Koleksi Pustaka</span>
         <span id="songCountLabel" class="font-mono">0 lagu</span>
       </div>
 
@@ -185,19 +204,6 @@
           <p id="songNote" class="hidden text-sm t-muted italic py-4 border-b t-border"></p>
 
           <div id="lyricsBody" class="font-serif text-[20px] leading-[1.85] whitespace-pre-wrap pt-7"></div>
-
-          <!-- Tautan Arsip Drive jika tersedia -->
-          <div id="driveLinksBar" class="hidden mt-8 pt-5 border-t t-border flex flex-wrap items-center gap-4 text-xs">
-            <a id="linkDriveFolder" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
-              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Buka Folder Drive
-            </a>
-            <a id="linkLyricsFile" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
-              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> File Lirik (.txt)
-            </a>
-            <a id="linkMediaFile" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
-              <i data-lucide="disc" class="w-3.5 h-3.5"></i> Arsip Media Drive
-            </a>
-          </div>
         </article>
       </section>
 
@@ -278,25 +284,43 @@
     </div>
   </footer>
 
-  <!-- MODAL 1: PENCARIAN AI + SIMPAN SEMUANYA KE SPREADSHEET & DRIVE -->
+  <!-- MODAL 1: PENCARIAN AI LIRIK & MEDIA MP3/MP4/YOUTUBE -->
   <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="t-surface border t-border rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b t-border flex items-center justify-between">
         <div>
-          <h3 class="font-serif text-2xl font-semibold">Pencarian Lirik &amp; Media Koes Plus (AI)</h3>
-          <p class="text-xs t-muted mt-0.5">Temukan lirik, album, dan tautan video/MP3 lalu simpan semuanya ke Spreadsheet &amp; Drive.</p>
+          <h3 class="font-serif text-2xl font-semibold">Pencarian Lirik &amp; Media MP3 / MP4 / YouTube</h3>
+          <p class="text-xs t-muted mt-0.5">Temukan lirik lengkap, informasi album, serta video YouTube atau audio MP3/MP4 lalu simpan ke pustaka.</p>
         </div>
         <button data-close="aiModal" class="p-2 rounded-lg border t-border"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <div class="p-6 overflow-y-auto space-y-5">
-        <form id="aiSearchForm" class="flex gap-2">
-          <input id="aiQueryInput" type="text" required placeholder="Contoh: Bunga di Tepi Jalan, Andaikan Kau Datang..."
-            class="flex-1 t-elevated border t-border rounded-lg px-3.5 py-2.5 text-sm outline-none" />
-          <button id="aiSearchSubmit" type="submit" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap">
-            Cari AI
-          </button>
+        <form id="aiSearchForm" class="space-y-3">
+          <div class="flex gap-2">
+            <input id="aiQueryInput" type="text" required placeholder="Contoh: Bunga di Tepi Jalan, Andaikan Kau Datang..."
+              class="flex-1 t-elevated border t-border rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+            <button id="aiSearchSubmit" type="submit" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 disabled:opacity-70 transition">
+              <span id="aiSearchBtnSpinner" class="hidden kp-spinner kp-spinner-sm"></span>
+              <span id="aiSearchBtnLabel">Cari AI</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="t-muted mr-1">Fokus media:</span>
+            <button type="button" data-pref="ALL" class="ai-pref-btn px-2.5 py-1 rounded-lg border t-border t-accent-bg font-semibold transition">Semua (YouTube / MP3 / MP4)</button>
+            <button type="button" data-pref="YOUTUBE" class="ai-pref-btn px-2.5 py-1 rounded-lg border t-border t-elevated t-muted transition">Video YouTube</button>
+            <button type="button" data-pref="MP3" class="ai-pref-btn px-2.5 py-1 rounded-lg border t-border t-elevated t-muted transition">Audio MP3 (Web)</button>
+            <button type="button" data-pref="MP4" class="ai-pref-btn px-2.5 py-1 rounded-lg border t-border t-elevated t-muted transition">Video MP4 (Web)</button>
+          </div>
         </form>
+
+        <div id="aiLoadingPanel" class="hidden t-elevated border t-border rounded-xl py-10 px-6 flex flex-col items-center justify-center text-center gap-3">
+          <span class="kp-spinner kp-spinner-lg" role="status" aria-label="Sedang mencari"></span>
+          <div>
+            <p class="text-sm font-semibold">Sedang mencari lirik &amp; media Koes Plus...</p>
+            <p class="text-xs t-muted mt-1">Menelusuri lirik lengkap serta sumber YouTube, MP3, dan MP4 dari web.</p>
+          </div>
+        </div>
 
         <div id="aiErrorBox" class="hidden text-xs text-red-400 border border-red-400/30 bg-red-500/10 rounded-lg p-3"></div>
 
@@ -330,15 +354,21 @@
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs t-muted mb-1">Tautan Video / MP3 / MP4</label>
+          <div class="space-y-2">
+            <label class="block text-xs t-muted">Tautan Video / MP3 / MP4</label>
             <input id="aiResMediaUrl" type="url" placeholder="https://youtube.com/... atau https://.../lagu.mp3"
               class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-xs font-mono" />
-            <div id="aiCandidatesList" class="mt-2 flex flex-wrap gap-2"></div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px]">
+              <a id="aiQuickYtLink" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Cari di YouTube</a>
+              <a id="aiQuickMp3Link" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Cari MP3 Web</a>
+              <a id="aiQuickMp4Link" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Cari MP4 Web</a>
+            </div>
+            <div id="aiCandidatesList" class="flex flex-wrap gap-2"></div>
+            <div id="aiMediaPreview" class="hidden pt-1"></div>
           </div>
 
           <div>
-            <label class="block text-xs t-muted mb-1">Atau Unggah File MP3 / MP4 Lokal ke Folder Google Drive (Opsional, maks. 12 MB)</label>
+            <label class="block text-xs t-muted mb-1">Atau Lampirkan File MP3 / MP4 Lokal (Opsional, maks. 12 MB)</label>
             <input id="aiLocalFile" type="file" accept="audio/mpeg,audio/mp3,video/mp4,.mp3,.mp4"
               class="w-full text-xs t-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:cursor-pointer" />
           </div>
@@ -349,9 +379,10 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t t-border">
-            <button id="aiSaveAllBtn" type="button" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2">
-              <i data-lucide="hard-drive-upload" class="w-4 h-4"></i>
-              <span>Simpan Semuanya ke Spreadsheet &amp; Drive</span>
+            <button id="aiSaveAllBtn" type="button" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-70 transition">
+              <span id="aiSaveBtnSpinner" class="hidden kp-spinner kp-spinner-sm"></span>
+              <span id="aiSaveBtnIcon" class="inline-flex"><i data-lucide="save" class="w-4 h-4"></i></span>
+              <span id="aiSaveBtnLabel">Simpan Lirik &amp; Media</span>
             </button>
           </div>
         </div>
@@ -490,7 +521,8 @@
       fontSize: 20,
       isPlaying: false,
       isLooping: false,
-      aiLastNote: ''
+      aiLastNote: '',
+      aiMediaPref: 'ALL'
     };
 
     const $ = (id) => document.getElementById(id);
@@ -574,7 +606,7 @@
     }
 
     async function callGas(payload) {
-      if (!state.gasUrl) throw new Error('URL Google Apps Script belum diisi.');
+      if (!state.gasUrl) throw new Error('Layanan backend belum dikonfigurasi.');
       const res = await fetch(state.gasUrl, {
         method: 'POST', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -597,7 +629,7 @@
     function renderList() {
       const list = filteredSongs();
       $('songCountLabel').textContent = list.length + ' lagu';
-      $('libraryModeLabel').textContent = state.gasUrl ? 'Google Sheets' : 'Arsip Lokal';
+      $('libraryModeLabel').textContent = 'Koleksi Pustaka';
       document.querySelectorAll('.filter-tab').forEach((b) => {
         const on = b.dataset.filter === state.filter;
         b.className = 'filter-tab py-1 rounded-md transition ' + (on ? 't-accent-bg font-semibold' : 't-muted');
@@ -654,15 +686,6 @@
       $('vinylLabelTitle').textContent = song.title;
       $('vinylLabelYear').textContent = song.year || 'Koes Plus';
 
-      const hasDrive = song.driveFolderUrl || song.lyricsDriveUrl || song.mediaDriveUrl;
-      $('driveLinksBar').classList.toggle('hidden', !hasDrive);
-      $('linkDriveFolder').classList.toggle('hidden', !song.driveFolderUrl);
-      $('linkLyricsFile').classList.toggle('hidden', !song.lyricsDriveUrl);
-      $('linkMediaFile').classList.toggle('hidden', !song.mediaDriveUrl);
-      if (isHttp(song.driveFolderUrl)) $('linkDriveFolder').href = song.driveFolderUrl;
-      if (isHttp(song.lyricsDriveUrl)) $('linkLyricsFile').href = song.lyricsDriveUrl;
-      if (isHttp(song.mediaDriveUrl)) $('linkMediaFile').href = song.mediaDriveUrl;
-
       const ytId = getYtId(song.mediaUrl);
       const drvId = getDriveId(song.mediaUrl);
       $('vinylStage').classList.add('hidden');
@@ -676,7 +699,7 @@
         $('embedExternalLink').href = song.mediaUrl;
       } else if (drvId) {
         $('embedStage').classList.remove('hidden');
-        $('embedStageCaption').textContent = 'Pemutar Arsip Google Drive';
+        $('embedStageCaption').textContent = 'Pemutar Media Arsip';
         $('embedIframe').src = 'https://drive.google.com/file/d/' + drvId + '/preview';
         $('embedExternalLink').href = song.mediaUrl;
       } else if (song.mediaType === 'MP4') {
@@ -747,8 +770,28 @@
       $('closeDrawerBtn').onclick = closeDrawer;
       $('drawerBackdrop').onclick = closeDrawer;
 
-      $('searchInput').oninput = (e) => { state.query = e.target.value; $('clearSearchBtn').classList.toggle('hidden', !state.query); renderList(); };
-      $('clearSearchBtn').onclick = () => { state.query = ''; $('searchInput').value = ''; $('clearSearchBtn').classList.add('hidden'); renderList(); };
+      let searchTimer = null;
+      $('searchInput').oninput = (e) => {
+        state.query = e.target.value;
+        $('clearSearchBtn').classList.toggle('hidden', !state.query);
+        $('searchIcon').classList.add('hidden');
+        $('searchSpinner').classList.remove('hidden');
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          renderList();
+          $('searchSpinner').classList.add('hidden');
+          $('searchIcon').classList.remove('hidden');
+        }, 180);
+      };
+      $('clearSearchBtn').onclick = () => {
+        clearTimeout(searchTimer);
+        state.query = '';
+        $('searchInput').value = '';
+        $('clearSearchBtn').classList.add('hidden');
+        $('searchSpinner').classList.add('hidden');
+        $('searchIcon').classList.remove('hidden');
+        renderList();
+      };
       document.querySelectorAll('.filter-tab').forEach((b) => { b.onclick = () => { state.filter = b.dataset.filter; renderList(); }; });
 
       $('fontUpBtn').onclick = () => { state.fontSize = Math.min(32, state.fontSize + 2); $('lyricsBody').style.fontSize = state.fontSize + 'px'; };
@@ -781,19 +824,71 @@
       });
       $('resetThemeBtn').onclick = () => { state.theme = { mode: 'preset', presetId: 'piringan-klasik', custom: INITIAL_THEME.custom }; applyTheme(); };
 
-      // AI Search & Save All to Spreadsheet + Drive
+      function updateAiPreview() {
+        const url = $('aiResMediaUrl').value.trim();
+        const type = $('aiResMediaType').value;
+        const box = $('aiMediaPreview');
+        const qTerm = encodeURIComponent(($('aiResTitle').value.trim() || $('aiQueryInput').value.trim() || 'Koes Plus') + ' Koes Plus');
+        $('aiQuickYtLink').href = 'https://www.youtube.com/results?search_query=' + qTerm;
+        $('aiQuickMp3Link').href = 'https://archive.org/search?query=' + qTerm + '&and[]=mediatype%3A%22audio%22';
+        $('aiQuickMp4Link').href = 'https://archive.org/search?query=' + qTerm + '&and[]=mediatype%3A%22movies%22';
+
+        const yt = getYtId(url);
+        if (yt) {
+          box.innerHTML = '<div class="rounded-xl overflow-hidden border t-border aspect-video bg-black"><iframe src="https://www.youtube.com/embed/' + yt + '" class="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
+          box.classList.remove('hidden');
+        } else if (isHttp(url) && type === 'MP4') {
+          box.innerHTML = '<div class="rounded-xl overflow-hidden border t-border bg-black"><video src="' + esc(url) + '" controls playsinline class="w-full aspect-video bg-black"></video></div>';
+          box.classList.remove('hidden');
+        } else if (isHttp(url) && type === 'MP3') {
+          box.innerHTML = '<div class="p-3 rounded-xl t-elevated border t-border"><p class="text-[11px] t-muted mb-1.5">Pratinjau Audio MP3</p><audio src="' + esc(url) + '" controls class="w-full h-9"></audio></div>';
+          box.classList.remove('hidden');
+        } else {
+          box.innerHTML = '';
+          box.classList.add('hidden');
+        }
+      }
+
+      $('aiResMediaUrl').oninput = () => {
+        const u = $('aiResMediaUrl').value.trim().toLowerCase();
+        if (u.includes('youtube.com/') || u.includes('youtu.be/')) $('aiResMediaType').value = 'YOUTUBE';
+        else if (u.includes('.mp4') || u.includes('.webm')) $('aiResMediaType').value = 'MP4';
+        else if (u.includes('.mp3') || u.includes('.m4a')) $('aiResMediaType').value = 'MP3';
+        updateAiPreview();
+      };
+      $('aiResMediaType').onchange = updateAiPreview;
+
+      document.querySelectorAll('.ai-pref-btn').forEach((btn) => {
+        btn.onclick = () => {
+          state.aiMediaPref = btn.dataset.pref;
+          document.querySelectorAll('.ai-pref-btn').forEach((b) => {
+            const on = b.dataset.pref === state.aiMediaPref;
+            b.className = 'ai-pref-btn px-2.5 py-1 rounded-lg border t-border transition ' + (on ? 't-accent-bg font-semibold' : 't-elevated t-muted');
+          });
+        };
+      });
+
+      // AI Search & Save to Library
       $('aiSearchForm').onsubmit = async (e) => {
         e.preventDefault();
         $('aiErrorBox').classList.add('hidden');
         if (!state.gasUrl) {
-          $('aiErrorBox').textContent = 'Web App URL Google Apps Script (DEFAULT_GAS_URL) belum diisi di dalam file index.html.';
+          $('aiErrorBox').textContent = 'Layanan pencarian AI belum aktif.';
           $('aiErrorBox').classList.remove('hidden');
           return;
         }
         $('aiSearchSubmit').disabled = true;
-        $('aiSearchSubmit').textContent = 'Mencari...';
+        $('aiQueryInput').disabled = true;
+        $('aiSearchBtnSpinner').classList.remove('hidden');
+        $('aiSearchBtnLabel').textContent = 'Mencari...';
+        $('aiResultPanel').classList.add('hidden');
+        $('aiLoadingPanel').classList.remove('hidden');
         try {
-          const res = await callGas({ action: 'aiSearch', query: $('aiQueryInput').value.trim() });
+          const res = await callGas({
+            action: 'aiSearch',
+            query: $('aiQueryInput').value.trim(),
+            mediaPreference: state.aiMediaPref
+          });
           const d = res.data;
           $('aiResTitle').value = d.title || '';
           $('aiResComposer').value = d.composer || '';
@@ -807,15 +902,23 @@
             '<button type="button" data-url="' + esc(c.url) + '" data-type="' + esc(c.mediaType) + '" class="cand-btn px-2.5 py-1 rounded-md border t-border text-[11px] hover:opacity-80">' + esc(c.mediaType + ': ' + c.label.slice(0, 36)) + '</button>'
           ).join('');
           document.querySelectorAll('.cand-btn').forEach((b) => {
-            b.onclick = () => { $('aiResMediaUrl').value = b.dataset.url; $('aiResMediaType').value = b.dataset.type; };
+            b.onclick = () => {
+              $('aiResMediaUrl').value = b.dataset.url;
+              $('aiResMediaType').value = b.dataset.type;
+              updateAiPreview();
+            };
           });
+          updateAiPreview();
           $('aiResultPanel').classList.remove('hidden');
         } catch (err) {
           $('aiErrorBox').textContent = err.message;
           $('aiErrorBox').classList.remove('hidden');
         } finally {
+          $('aiLoadingPanel').classList.add('hidden');
           $('aiSearchSubmit').disabled = false;
-          $('aiSearchSubmit').textContent = 'Cari AI';
+          $('aiQueryInput').disabled = false;
+          $('aiSearchBtnSpinner').classList.add('hidden');
+          $('aiSearchBtnLabel').textContent = 'Cari AI';
         }
       };
 
@@ -846,24 +949,30 @@
           uploadedMedia = { fileName: file.name, mimeType: file.type, base64Data: b64 };
         }
         $('aiSaveAllBtn').disabled = true;
+        $('aiSaveBtnSpinner').classList.remove('hidden');
+        $('aiSaveBtnIcon').classList.add('hidden');
+        $('aiSaveBtnLabel').textContent = 'Menyimpan...';
         try {
           if (state.gasUrl) {
             const res = await callGas({ action: 'saveAllToSheetAndDrive', data: songData, uploadedMedia });
             state.songs.unshift(res.data);
             selectSong(res.data.id, false);
-            toast('Berhasil disimpan ke Spreadsheet & Google Drive!');
+            toast('Lirik & media berhasil disimpan ke pustaka!');
           } else {
             const localSong = Object.assign({ id: 'kp_' + Date.now(), updatedAt: new Date().toISOString() }, songData);
             state.songs.unshift(localSong);
             localStorage.setItem('kp_local_songs', JSON.stringify(state.songs));
             selectSong(localSong.id, false);
-            toast('Tersimpan di arsip lokal.');
+            toast('Lirik & media berhasil disimpan ke pustaka.');
           }
           $('aiModal').classList.add('hidden');
         } catch (err) {
           toast('Gagal menyimpan: ' + err.message, true);
         } finally {
           $('aiSaveAllBtn').disabled = false;
+          $('aiSaveBtnSpinner').classList.add('hidden');
+          $('aiSaveBtnIcon').classList.remove('hidden');
+          $('aiSaveBtnLabel').textContent = 'Simpan Lirik & Media';
         }
       };
 
