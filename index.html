@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pustaka Koes Plus — Arsip Lirik &amp; Media Nostalgia</title>
+  <meta name="description" content="Arsip digital lirik lagu Koes Plus dengan pemutar MP3, MP4, YouTube, pencarian lirik berbasis AI, penyimpanan ke Google Spreadsheet &amp; Drive, serta pilihan tema warna kustom." />
+  <meta property="og:title" content="Pustaka Koes Plus — Arsip Lirik &amp; Media Nostalgia" />
+  <meta property="og:description" content="Koleksi lirik lagu Koes Plus lengkap dengan pemutar media, pencarian AI, dan arsip Google Drive." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #0d0c0f;
+      --bg-surface: #151319;
+      --bg-elevated: #1e1b24;
+      --text-primary: #f5f0e6;
+      --text-secondary: #a8a29e;
+      --border-subtle: rgba(245, 240, 230, 0.11);
+      --accent-primary: #d8a25e;
+      --accent-contrast: #14110c;
+      --accent-soft: rgba(216, 162, 94, 0.15);
+    }
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+    .t-canvas { background-color: var(--bg-canvas); color: var(--text-primary); }
+    .t-surface { background-color: var(--bg-surface); color: var(--text-primary); }
+    .t-elevated { background-color: var(--bg-elevated); color: var(--text-primary); }
+    .t-border { border-color: var(--border-subtle); }
+    .t-muted { color: var(--text-secondary); }
+    .t-accent { color: var(--accent-primary); }
+    .t-accent-bg { background-color: var(--accent-primary); color: var(--accent-contrast); }
+    .t-accent-soft { background-color: var(--accent-soft); color: var(--accent-primary); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent-primary) 30%, transparent); border-radius: 9999px; }
+    @keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vinyl-spin { animation: spinVinyl 18s linear infinite; animation-play-state: paused; }
+    .vinyl-spin.playing { animation-play-state: running; }
+    input[type="range"].kp-slider {
+      -webkit-appearance: none; appearance: none;
+      background: color-mix(in srgb, var(--text-primary) 16%, transparent);
+      height: 4px; border-radius: 9999px; outline: none; cursor: pointer;
+    }
+    input[type="range"].kp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 12px; height: 12px; border-radius: 9999px;
+      background: var(--accent-primary);
+    }
+  </style>
+</head>
+<body class="t-canvas min-h-screen flex flex-col">
+  <div id="toastRoot" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="t-surface border-b t-border sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg border t-border hover:opacity-80" aria-label="Buka Daftar Lagu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <a href="#top" class="font-serif text-xl sm:text-2xl font-semibold tracking-tight whitespace-nowrap truncate">
+          Pustaka Koes Plus
+        </a>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openAiBtn" class="t-accent-bg px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:opacity-90 transition">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span>Cari Lirik AI</span>
+        </button>
+        <button id="openThemeBtn" class="px-3 py-2 rounded-lg border t-border text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap hover:opacity-85 transition" title="Pengaturan Warna UI">
+          <i data-lucide="palette" class="w-4 h-4 t-accent"></i>
+          <span class="hidden sm:inline">Tema</span>
+        </button>
+        <button id="openConnectBtn" class="px-3 py-2 rounded-lg border t-border text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap hover:opacity-85 transition">
+          <i data-lucide="database" class="w-4 h-4 t-accent"></i>
+          <span id="connectBtnText" class="hidden sm:inline">Spreadsheet &amp; Drive</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE UTAMA -->
+  <div class="flex-1 max-w-[1440px] w-full mx-auto flex relative overflow-hidden">
+    <!-- Backdrop Mobile Drawer -->
+    <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
+
+    <!-- SIDEBAR KIRI: DAFTAR LAGU -->
+    <aside id="sidebarDrawer" class="fixed lg:static inset-y-0 left-0 z-40 w-[320px] sm:w-[350px] shrink-0 t-surface border-r t-border flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 h-screen lg:h-[calc(100vh-4rem-5.5rem)]">
+      <div class="p-4 border-b t-border space-y-3">
+        <div class="flex items-center justify-between lg:hidden">
+          <span class="font-serif text-lg font-semibold">Katalog Koes Plus</span>
+          <button id="closeDrawerBtn" class="p-1.5 rounded-lg border t-border">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 t-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="Cari judul, album, atau lirik..." autocomplete="off"
+            class="w-full t-elevated border t-border rounded-lg pl-9 pr-8 py-2 text-sm outline-none focus:ring-1" />
+          <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 t-muted">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <div class="flex-1 grid grid-cols-4 gap-1 p-1 t-elevated rounded-lg border t-border text-xs font-medium">
+            <button data-filter="ALL" class="filter-tab py-1 rounded-md transition">Semua</button>
+            <button data-filter="MP3" class="filter-tab py-1 rounded-md transition">MP3</button>
+            <button data-filter="MP4" class="filter-tab py-1 rounded-md transition">MP4</button>
+            <button data-filter="YOUTUBE" class="filter-tab py-1 rounded-md transition">Video</button>
+          </div>
+          <button id="addSongBtn" class="p-2 rounded-lg t-accent-bg hover:opacity-90 transition" title="Tambah Lagu Manual">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 py-2.5 flex items-center justify-between text-xs t-muted border-b t-border">
+        <span id="libraryModeLabel">Arsip Lokal</span>
+        <span id="songCountLabel" class="font-mono">0 lagu</span>
+      </div>
+
+      <div id="songList" class="flex-1 overflow-y-auto p-2.5 space-y-1"></div>
+    </aside>
+
+    <!-- KANVAS LIRIK & MEDIA -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden lg:h-[calc(100vh-4rem-5.5rem)]">
+      <!-- LEMBAR LIRIK -->
+      <section class="flex-1 overflow-y-auto px-5 sm:px-10 py-8">
+        <div id="emptyView" class="hidden py-20 text-center max-w-md mx-auto">
+          <h2 class="font-serif text-2xl font-semibold">Belum Ada Lagu Terpilih</h2>
+          <p class="text-sm t-muted mt-2">Pilih lagu Koes Plus dari daftar atau gunakan Pencarian AI untuk menemukan lirik dan videonya.</p>
+        </div>
+
+        <article id="lyricView" class="max-w-2xl mx-auto pb-12">
+          <div class="flex flex-wrap items-center gap-2 text-xs t-muted mb-3">
+            <span id="metaArtist">Koes Plus</span>
+            <span>&middot;</span>
+            <span id="metaAlbum">Album</span>
+            <span>&middot;</span>
+            <span id="metaYear" class="font-mono">1973</span>
+            <span>&middot;</span>
+            <span id="metaType" class="font-mono t-accent">MP3</span>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b t-border">
+            <div class="min-w-0">
+              <h1 id="songTitle" class="font-serif text-3xl sm:text-4xl font-semibold leading-tight">Kolam Susu</h1>
+              <p id="songComposer" class="text-sm t-muted mt-1.5">Pencipta: Yok Koeswoyo</p>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center border t-border rounded-lg overflow-hidden text-xs font-mono">
+                <button id="fontDownBtn" class="px-2.5 py-1.5 hover:opacity-75" title="Perkecil Huruf">A-</button>
+                <button id="fontUpBtn" class="px-2.5 py-1.5 border-l t-border hover:opacity-75" title="Perbesar Huruf">A+</button>
+              </div>
+              <button id="editSongBtn" class="px-3 py-1.5 rounded-lg border t-border text-xs font-medium hover:opacity-80">Edit</button>
+              <button id="deleteSongBtn" class="px-3 py-1.5 rounded-lg border t-border text-xs font-medium text-red-400 hover:opacity-80">Hapus</button>
+            </div>
+          </div>
+
+          <p id="songNote" class="hidden text-sm t-muted italic py-4 border-b t-border"></p>
+
+          <div id="lyricsBody" class="font-serif text-[20px] leading-[1.85] whitespace-pre-wrap pt-7"></div>
+
+          <!-- Tautan Arsip Drive jika tersedia -->
+          <div id="driveLinksBar" class="hidden mt-8 pt-5 border-t t-border flex flex-wrap items-center gap-4 text-xs">
+            <a id="linkDriveFolder" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Buka Folder Drive
+            </a>
+            <a id="linkLyricsFile" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> File Lirik (.txt)
+            </a>
+            <a id="linkMediaFile" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline flex items-center gap-1.5">
+              <i data-lucide="disc" class="w-3.5 h-3.5"></i> Arsip Media Drive
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <!-- PANGGUNG MEDIA (KANAN) -->
+      <aside class="w-full lg:w-[370px] xl:w-[400px] shrink-0 t-surface border-t lg:border-t-0 lg:border-l t-border p-6 flex flex-col justify-between gap-6">
+        <div class="my-auto space-y-4">
+          <!-- Vinyl Stage (MP3) -->
+          <div id="vinylStage" class="flex flex-col items-center text-center py-4">
+            <div id="vinylDisc" class="vinyl-spin w-52 h-52 rounded-full border t-border flex items-center justify-center relative"
+              style="background: repeating-radial-gradient(circle at center, #141416 0px, #141416 3px, #212026 4px, #121214 6px);">
+              <div class="w-24 h-24 rounded-full t-accent-bg flex flex-col items-center justify-center p-2 text-center shadow-inner">
+                <span class="font-serif text-xs font-bold leading-tight line-clamp-2" id="vinylLabelTitle">Koes Plus</span>
+                <span class="font-mono text-[10px] opacity-80 mt-0.5" id="vinylLabelYear">1973</span>
+              </div>
+              <div class="w-3.5 h-3.5 rounded-full bg-black border border-white/25 absolute"></div>
+            </div>
+            <p class="text-xs t-muted mt-4">Pemutar Audio MP3</p>
+          </div>
+
+          <!-- MP4 Video Stage -->
+          <div id="videoStage" class="hidden space-y-2">
+            <div class="rounded-xl overflow-hidden border t-border bg-black">
+              <video id="mp4Player" class="w-full aspect-video bg-black" controls playsinline></video>
+            </div>
+            <p class="text-xs t-muted">Pemutar Video MP4</p>
+          </div>
+
+          <!-- YouTube / Drive Embed Stage -->
+          <div id="embedStage" class="hidden space-y-2">
+            <div class="rounded-xl overflow-hidden border t-border bg-black aspect-video">
+              <iframe id="embedIframe" class="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <div class="flex items-center justify-between text-xs t-muted">
+              <span id="embedStageCaption">Pemutar Video YouTube</span>
+              <a id="embedExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Buka Tautan</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t t-border text-xs t-muted flex items-center justify-between">
+          <span>Diperbarui</span>
+          <span id="metaUpdatedAt" class="font-mono">-</span>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- AUDIO PLAYER DOCK BAWAH -->
+  <footer class="t-surface border-t t-border sticky bottom-0 z-20 px-4 sm:px-6 py-3">
+    <audio id="mp3Player" preload="metadata"></audio>
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+      <div class="w-full sm:w-56 min-w-0 text-center sm:text-left">
+        <div id="dockTitle" class="text-sm font-semibold truncate">Kolam Susu</div>
+        <div id="dockArtist" class="text-xs t-muted truncate">Koes Plus</div>
+      </div>
+
+      <div class="flex-1 w-full flex flex-col items-center gap-1.5">
+        <div class="flex items-center gap-4">
+          <button id="prevBtn" class="t-muted hover:opacity-100" title="Sebelumnya"><i data-lucide="skip-back" class="w-4 h-4"></i></button>
+          <button id="playPauseBtn" class="w-9 h-9 rounded-full t-accent-bg flex items-center justify-center hover:opacity-90 transition" title="Putar / Jeda">
+            <i id="playPauseIcon" data-lucide="play" class="w-4 h-4"></i>
+          </button>
+          <button id="nextBtn" class="t-muted hover:opacity-100" title="Berikutnya"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+          <button id="loopBtn" class="t-muted hover:opacity-100" title="Ulangi"><i data-lucide="repeat" class="w-4 h-4"></i></button>
+        </div>
+
+        <div class="w-full max-w-lg flex items-center gap-2.5 text-[11px] font-mono t-muted">
+          <span id="curTime" class="w-9 text-right">0:00</span>
+          <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" class="kp-slider flex-1" />
+          <span id="durTime" class="w-9">0:00</span>
+        </div>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 w-36 justify-end">
+        <i data-lucide="volume-2" class="w-4 h-4 t-muted"></i>
+        <input id="volBar" type="range" min="0" max="1" step="0.05" value="0.85" class="kp-slider w-24" />
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: PENCARIAN AI + SIMPAN SEMUANYA KE SPREADSHEET & DRIVE -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="t-surface border t-border rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b t-border flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-2xl font-semibold">Pencarian Lirik &amp; Media Koes Plus (AI)</h3>
+          <p class="text-xs t-muted mt-0.5">Temukan lirik, album, dan tautan video/MP3 lalu simpan semuanya ke Spreadsheet &amp; Drive.</p>
+        </div>
+        <button data-close="aiModal" class="p-2 rounded-lg border t-border"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5">
+        <form id="aiSearchForm" class="flex gap-2">
+          <input id="aiQueryInput" type="text" required placeholder="Contoh: Bunga di Tepi Jalan, Andaikan Kau Datang..."
+            class="flex-1 t-elevated border t-border rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+          <button id="aiSearchSubmit" type="submit" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap">
+            Cari AI
+          </button>
+        </form>
+
+        <div id="aiErrorBox" class="hidden text-xs text-red-400 border border-red-400/30 bg-red-500/10 rounded-lg p-3"></div>
+
+        <div id="aiResultPanel" class="hidden space-y-4 pt-2 border-t t-border">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs t-muted mb-1">Judul Lagu</label>
+              <input id="aiResTitle" type="text" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs t-muted mb-1">Artis / Pencipta</label>
+              <input id="aiResComposer" type="text" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs t-muted mb-1">Album</label>
+              <input id="aiResAlbum" type="text" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs t-muted mb-1">Tahun</label>
+                <input id="aiResYear" type="text" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs t-muted mb-1">Format</label>
+                <select id="aiResMediaType" class="w-full t-elevated border t-border rounded-lg px-2 py-2 text-sm">
+                  <option value="YOUTUBE">YouTube</option>
+                  <option value="MP3">MP3</option>
+                  <option value="MP4">MP4</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs t-muted mb-1">Tautan Video / MP3 / MP4</label>
+            <input id="aiResMediaUrl" type="url" placeholder="https://youtube.com/... atau https://.../lagu.mp3"
+              class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-xs font-mono" />
+            <div id="aiCandidatesList" class="mt-2 flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs t-muted mb-1">Atau Unggah File MP3 / MP4 Lokal ke Folder Google Drive (Opsional, maks. 12 MB)</label>
+            <input id="aiLocalFile" type="file" accept="audio/mpeg,audio/mp3,video/mp4,.mp3,.mp4"
+              class="w-full text-xs t-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:cursor-pointer" />
+          </div>
+
+          <div>
+            <label class="block text-xs t-muted mb-1">Lirik Ditemukan (dapat disunting sebelum disimpan)</label>
+            <textarea id="aiResLyrics" rows="8" class="w-full t-elevated border t-border rounded-lg p-3 text-sm leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t t-border">
+            <button id="aiSaveAllBtn" type="button" class="t-accent-bg px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2">
+              <i data-lucide="hard-drive-upload" class="w-4 h-4"></i>
+              <span>Simpan Semuanya ke Spreadsheet &amp; Drive</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: TEMA WARNA (PILIHAN & KUSTOM) -->
+  <div id="themeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="t-surface border t-border rounded-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 border-b t-border flex items-center justify-between">
+        <h3 class="font-serif text-xl font-semibold">Tampilan &amp; Warna UI</h3>
+        <button data-close="themeModal" class="p-2 rounded-lg border t-border"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div>
+          <p class="text-xs font-semibold t-muted mb-2.5">Pilihan Tema Siap Pakai</p>
+          <div id="presetGrid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="pt-4 border-t t-border space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold t-muted">Warna Kustom Bebas</p>
+            <button id="resetThemeBtn" class="text-xs t-accent hover:underline">Reset Default</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-lg t-elevated border t-border">
+              <span>Latar Utama</span>
+              <input id="pickCanvas" type="color" class="w-7 h-7 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg t-elevated border t-border">
+              <span>Panel / Permukaan</span>
+              <input id="pickSurface" type="color" class="w-7 h-7 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg t-elevated border t-border">
+              <span>Aksen Utama</span>
+              <input id="pickAccent" type="color" class="w-7 h-7 bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg t-elevated border t-border">
+              <span>Teks Utama</span>
+              <input id="pickText" type="color" class="w-7 h-7 bg-transparent border-0 cursor-pointer" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: KONEKSI SPREADSHEET, DRIVE & LOGIN KURATOR -->
+  <div id="connectModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="t-surface border t-border rounded-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b t-border flex items-center justify-between">
+        <h3 class="font-serif text-xl font-semibold">Koneksi Spreadsheet &amp; Drive</h3>
+        <button data-close="connectModal" class="p-2 rounded-lg border t-border"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs t-muted mb-1">Web App URL Google Apps Script (/exec)</label>
+          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-xs font-mono outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button id="saveGasUrlBtn" class="flex-1 t-accent-bg py-2 rounded-lg text-xs font-semibold">Simpan &amp; Sinkronkan</button>
+          <button id="testGasBtn" class="px-3.5 py-2 rounded-lg border t-border text-xs font-medium">Uji Koneksi</button>
+        </div>
+
+        <div id="gasLinksBox" class="hidden p-3 rounded-lg t-elevated border t-border text-xs space-y-1.5">
+          <div><a id="openSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Buka Google Spreadsheet</a></div>
+          <div><a id="openDriveLink" href="#" target="_blank" rel="noopener noreferrer" class="t-accent hover:underline">Buka Folder Google Drive</a></div>
+        </div>
+
+        <form id="loginForm" class="pt-4 border-t t-border space-y-3">
+          <p class="text-xs font-semibold t-muted">Login Kurator (Opsional untuk Edit / Hapus)</p>
+          <input id="loginUser" type="text" placeholder="Username (default: admin)" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" />
+          <input id="loginPass" type="password" placeholder="Kata sandi (default: koesplus1969)" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" class="w-full py-2 rounded-lg border t-border text-xs font-semibold hover:opacity-85">Masuk sebagai Kurator</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: TAMBAH / EDIT LAGU MANUAL -->
+  <div id="songModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="t-surface border t-border rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b t-border flex items-center justify-between">
+        <h3 id="songModalTitle" class="font-serif text-xl font-semibold">Tambah Lagu Koes Plus</h3>
+        <button data-close="songModal" class="p-2 rounded-lg border t-border"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="songForm" class="p-6 overflow-y-auto space-y-3.5">
+        <input id="fId" type="hidden" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs t-muted mb-1">Judul *</label><input id="fTitle" required class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs t-muted mb-1">Artis *</label><input id="fArtist" value="Koes Plus" required class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs t-muted mb-1">Album</label><input id="fAlbum" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs t-muted mb-1">Tahun</label><input id="fYear" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm font-mono" /></div>
+          <div><label class="block text-xs t-muted mb-1">Pencipta</label><input id="fComposer" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm" /></div>
+          <div>
+            <label class="block text-xs t-muted mb-1">Format Media</label>
+            <select id="fMediaType" class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-sm">
+              <option value="MP3">MP3 Audio</option>
+              <option value="MP4">MP4 Video</option>
+              <option value="YOUTUBE">YouTube Video</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs t-muted mb-1">URL Media (MP3 / MP4 / YouTube)</label>
+          <input id="fMediaUrl" type="url" placeholder="https://..." class="w-full t-elevated border t-border rounded-lg px-3 py-2 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs t-muted mb-1">Lirik Lengkap *</label>
+          <textarea id="fLyrics" rows="7" required class="w-full t-elevated border t-border rounded-lg p-3 text-sm leading-relaxed"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t t-border">
+          <button type="button" data-close="songModal" class="px-4 py-2 rounded-lg border t-border text-xs">Batal</button>
+          <button type="submit" class="t-accent-bg px-5 py-2 rounded-lg text-xs font-semibold">Simpan Lagu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // TEMPEL WEB APP URL GOOGLE APPS SCRIPT (/exec) ANDA DI BARIS BAWAH INI:
+    // Contoh: const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
+    // (Anda juga bisa mengisinya langsung dari tombol "Spreadsheet & Drive" di halaman web)
+    // =========================================================================
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby3-hncWaBZUufZ-hvufhwcDq150_WncQ4qy5CZzDIfAJ6OdeDl0Jd4DLkdqD5jKS0x/exec';
+    const INITIAL_THEME = {"mode":"preset","presetId":"piringan-klasik","custom":{"bgCanvas":"#0D0C0F","bgSurface":"#151319","textPrimary":"#F5F0E6","accentPrimary":"#D8A25E"}};
+
+    const PRESETS = [
+      { id: 'piringan-klasik', name: 'Piringan Klasik', mode: 'dark', bgCanvas: '#0D0C0F', bgSurface: '#151319', bgElevated: '#1E1B24', textPrimary: '#F5F0E6', textSecondary: '#A8A29E', accentPrimary: '#D8A25E' },
+      { id: 'arsip-kertas', name: 'Arsip Kertas', mode: 'light', bgCanvas: '#F7F3EC', bgSurface: '#EFEAE0', bgElevated: '#FFFFFF', textPrimary: '#1C1917', textSecondary: '#57534E', accentPrimary: '#9A5B25' },
+      { id: 'nusantara-zamrud', name: 'Nusantara Zamrud', mode: 'dark', bgCanvas: '#091311', bgSurface: '#101E1B', bgElevated: '#172A26', textPrimary: '#ECFDF5', textSecondary: '#94B0A8', accentPrimary: '#34D399' },
+      { id: 'samudra-senja', name: 'Samudra Senja', mode: 'dark', bgCanvas: '#0B1120', bgSurface: '#11192E', bgElevated: '#192440', textPrimary: '#F1F5F9', textSecondary: '#94A3B8', accentPrimary: '#60A5FA' },
+      { id: 'studio-putih', name: 'Studio Putih', mode: 'light', bgCanvas: '#FFFFFF', bgSurface: '#F8FAFC', bgElevated: '#F1F5F9', textPrimary: '#0F172A', textSecondary: '#475569', accentPrimary: '#2563EB' },
+      { id: 'sastra-terakota', name: 'Sastra Merah Bata', mode: 'light', bgCanvas: '#FAF6F0', bgSurface: '#F2ECE3', bgElevated: '#FFFFFF', textPrimary: '#1F1A17', textSecondary: '#655A52', accentPrimary: '#B4432C' }
+    ];
+
+    const STARTER_SONGS = [
+      {
+        id: 'kp_1', title: 'Kolam Susu', artist: 'Koes Plus', album: 'Volume 8', year: '1973', composer: 'Yok Koeswoyo', genre: 'Pop Klasik Nusantara',
+        mediaType: 'MP3', mediaUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+        historicalNote: 'Lagu legendaris ciptaan Yok Koeswoyo dari album Koes Plus Volume 8 (1973).',
+        lyrics: '[Verse 1]\nBukan lautan hanya kolam susu\nKail dan jalan cukup menghidupimu\nTiada badai tiada topan kau temui\nIkan dan udang menghampiri dirimu\n\n[Chorus]\nOrang bilang tanah kita tanah surga\nTongkat kayu dan batu jadi tanaman\nOrang bilang tanah kita tanah surga\nTongkat kayu dan batu jadi tanaman',
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'kp_2', title: 'Kisah Sedih di Hari Minggu', artist: 'Koes Plus', album: 'Volume 2', year: '1970', composer: 'Tonny Koeswoyo', genre: 'Balada Pop Klasik',
+        mediaType: 'MP3', mediaUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+        historicalNote: 'Balada klasik ciptaan Tonny Koeswoyo yang dirilis pada album Volume 2 (1970).',
+        lyrics: '[Verse 1]\nSabtu malam kusendiri\nTiada teman kunanti\nDi sekitar kulihat dia\nTiada seindah dulu\n\n[Chorus]\nMungkinkah ini berarti\nAku telah patah hati\nWalaupun kuberkata tidak\nBukan itu maksudku',
+        updatedAt: new Date().toISOString()
+      },
+      {
+        id: 'kp_3', title: 'Pelangi', artist: 'Koes Plus', album: 'Volume 4', year: '1972', composer: 'Yon Koeswoyo', genre: 'Pop Nostalgia',
+        mediaType: 'MP4', mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        historicalNote: 'Ciptaan Yon Koeswoyo dengan melodi pop melankolis era 1970-an.',
+        lyrics: '[Verse 1]\nKulihat pelangi di pagi hari\nKurindukan kekasih untuk kembali\nPelangi engkau pelangi\nSampaikan salamku ini\n\n[Chorus]\nKepada dia yang kusayangi\nDi mana pun dia berada kini\nJanganlah engkau bersedih hati\nSuatu saat kita bertemu lagi',
+        updatedAt: new Date().toISOString()
+      }
+    ];
+
+    const state = {
+      gasUrl: localStorage.getItem('kp_gas_url') || DEFAULT_GAS_URL,
+      theme: JSON.parse(localStorage.getItem('kp_theme') || 'null') || INITIAL_THEME,
+      songs: JSON.parse(localStorage.getItem('kp_local_songs') || 'null') || STARTER_SONGS,
+      activeId: null,
+      filter: 'ALL',
+      query: '',
+      fontSize: 20,
+      isPlaying: false,
+      isLooping: false,
+      aiLastNote: ''
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function isHttp(u) { return /^https?:\/\//i.test(String(u || '').trim()); }
+    function getYtId(url) {
+      if (!isHttp(url)) return null;
+      const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+    function getDriveId(url) {
+      if (!isHttp(url) || !url.includes('drive.google.com')) return null;
+      const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m ? m[1] : null;
+    }
+    function hexRgb(hex) {
+      const h = (hex || '#000000').replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(x=>x+x).join('') : h, 16) || 0;
+      return { r: (n>>16)&255, g: (n>>8)&255, b: n&255 };
+    }
+    function lum(hex) {
+      const { r, g, b } = hexRgb(hex);
+      return (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    }
+    function applyTheme() {
+      let p = PRESETS.find((x) => x.id === state.theme.presetId) || PRESETS[0];
+      if (state.theme.mode === 'custom') {
+        const c = state.theme.custom;
+        const light = lum(c.bgCanvas) > 0.5;
+        p = {
+          mode: light ? 'light' : 'dark',
+          bgCanvas: c.bgCanvas,
+          bgSurface: c.bgSurface,
+          bgElevated: c.bgSurface,
+          textPrimary: c.textPrimary,
+          textSecondary: c.textPrimary,
+          accentPrimary: c.accentPrimary
+        };
+      }
+      const root = document.documentElement;
+      const rgbT = hexRgb(p.textPrimary);
+      const rgbA = hexRgb(p.accentPrimary);
+      root.style.setProperty('--bg-canvas', p.bgCanvas);
+      root.style.setProperty('--bg-surface', p.bgSurface);
+      root.style.setProperty('--bg-elevated', p.bgElevated);
+      root.style.setProperty('--text-primary', p.textPrimary);
+      root.style.setProperty('--text-secondary', p.textSecondary);
+      root.style.setProperty('--border-subtle', 'rgba(' + rgbT.r + ',' + rgbT.g + ',' + rgbT.b + ',0.13)');
+      root.style.setProperty('--accent-primary', p.accentPrimary);
+      root.style.setProperty('--accent-contrast', lum(p.accentPrimary) > 0.52 ? '#111111' : '#FFFFFF');
+      root.style.setProperty('--accent-soft', 'rgba(' + rgbA.r + ',' + rgbA.g + ',' + rgbA.b + ',0.16)');
+      root.classList.toggle('dark', p.mode === 'dark');
+      localStorage.setItem('kp_theme', JSON.stringify(state.theme));
+      $('pickCanvas').value = p.bgCanvas;
+      $('pickSurface').value = p.bgSurface;
+      $('pickAccent').value = p.accentPrimary;
+      $('pickText').value = p.textPrimary;
+      renderPresets();
+    }
+    function renderPresets() {
+      $('presetGrid').innerHTML = PRESETS.map((p) => {
+        const active = state.theme.mode === 'preset' && state.theme.presetId === p.id;
+        return '<button type="button" data-preset="' + p.id + '" class="p-3 rounded-xl border text-left transition ' + (active ? 'ring-2' : 't-border') + '" style="background:' + p.bgCanvas + ';color:' + p.textPrimary + ';border-color:' + (active ? p.accentPrimary : 'rgba(128,128,128,0.25)') + '">' +
+          '<div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold">' + p.name + '</span><span class="w-3.5 h-3.5 rounded-full" style="background:' + p.accentPrimary + '"></span></div>' +
+          '<div class="text-[10px] opacity-70 mt-1">' + (p.mode === 'dark' ? 'Tema Gelap' : 'Tema Terang') + '</div></button>';
+      }).join('');
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.onclick = () => { state.theme.mode = 'preset'; state.theme.presetId = b.dataset.preset; applyTheme(); };
+      });
+    }
+
+    function toast(msg, isErr) {
+      const d = document.createElement('div');
+      d.className = 'pointer-events-auto t-surface border px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg ' + (isErr ? 'border-red-400/50 text-red-400' : 't-border');
+      d.textContent = msg;
+      $('toastRoot').appendChild(d);
+      setTimeout(() => d.remove(), 3500);
+    }
+
+    async function callGas(payload) {
+      if (!state.gasUrl) throw new Error('URL Google Apps Script belum diisi.');
+      const res = await fetch(state.gasUrl, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const j = await res.json();
+      if (!j.success) throw new Error(j.message || 'Permintaan gagal.');
+      return j;
+    }
+
+    function filteredSongs() {
+      const q = state.query.toLowerCase();
+      return state.songs.filter((s) => {
+        if (state.filter !== 'ALL' && s.mediaType !== state.filter) return false;
+        if (!q) return true;
+        return (s.title + ' ' + s.album + ' ' + s.composer + ' ' + s.lyrics).toLowerCase().includes(q);
+      });
+    }
+
+    function renderList() {
+      const list = filteredSongs();
+      $('songCountLabel').textContent = list.length + ' lagu';
+      $('libraryModeLabel').textContent = state.gasUrl ? 'Google Sheets' : 'Arsip Lokal';
+      document.querySelectorAll('.filter-tab').forEach((b) => {
+        const on = b.dataset.filter === state.filter;
+        b.className = 'filter-tab py-1 rounded-md transition ' + (on ? 't-accent-bg font-semibold' : 't-muted');
+      });
+      if (!list.length) {
+        $('songList').innerHTML = '<p class="text-xs t-muted text-center py-8">Tidak ada lagu yang cocok.</p>';
+        return;
+      }
+      $('songList').innerHTML = list.map((s) => {
+        const active = s.id === state.activeId;
+        return '<button type="button" data-id="' + esc(s.id) + '" class="song-row w-full text-left px-3 py-2.5 rounded-xl border transition ' + (active ? 't-accent-soft t-border' : 'border-transparent hover:opacity-90') + '">' +
+          '<div class="flex items-center justify-between gap-2"><span class="text-sm font-medium truncate">' + esc(s.title) + '</span><span class="font-mono text-[10px] t-muted shrink-0">' + esc(s.mediaType) + '</span></div>' +
+          '<div class="text-xs t-muted truncate mt-0.5">' + esc(s.album || s.artist) + (s.year ? ' &middot; ' + esc(s.year) : '') + '</div></button>';
+      }).join('');
+      document.querySelectorAll('.song-row').forEach((b) => {
+        b.onclick = () => { selectSong(b.dataset.id, true); closeDrawer(); };
+      });
+    }
+
+    function stopMedia() {
+      $('mp3Player').pause(); $('mp3Player').currentTime = 0;
+      $('mp4Player').pause(); $('mp4Player').currentTime = 0;
+      $('embedIframe').src = '';
+      state.isPlaying = false;
+      updatePlayBtn();
+    }
+
+    function selectSong(id, autoPlay) {
+      const song = state.songs.find((s) => s.id === id);
+      if (!song) return;
+      state.activeId = id;
+      stopMedia();
+      $('emptyView').classList.add('hidden');
+      $('lyricView').classList.remove('hidden');
+
+      $('metaArtist').textContent = song.artist || 'Koes Plus';
+      $('metaAlbum').textContent = song.album || 'Koleksi Pilihan';
+      $('metaYear').textContent = song.year || '-';
+      $('metaType').textContent = song.mediaType || 'MP3';
+      $('songTitle').textContent = song.title;
+      $('songComposer').textContent = song.composer ? 'Pencipta: ' + song.composer : (song.genre || '');
+      if (song.historicalNote) {
+        $('songNote').textContent = song.historicalNote;
+        $('songNote').classList.remove('hidden');
+      } else {
+        $('songNote').classList.add('hidden');
+      }
+      $('lyricsBody').textContent = song.lyrics || '';
+      $('lyricsBody').style.fontSize = state.fontSize + 'px';
+      $('metaUpdatedAt').textContent = song.updatedAt ? new Date(song.updatedAt).toLocaleDateString('id-ID') : '-';
+
+      $('dockTitle').textContent = song.title;
+      $('dockArtist').textContent = song.artist || 'Koes Plus';
+      $('vinylLabelTitle').textContent = song.title;
+      $('vinylLabelYear').textContent = song.year || 'Koes Plus';
+
+      const hasDrive = song.driveFolderUrl || song.lyricsDriveUrl || song.mediaDriveUrl;
+      $('driveLinksBar').classList.toggle('hidden', !hasDrive);
+      $('linkDriveFolder').classList.toggle('hidden', !song.driveFolderUrl);
+      $('linkLyricsFile').classList.toggle('hidden', !song.lyricsDriveUrl);
+      $('linkMediaFile').classList.toggle('hidden', !song.mediaDriveUrl);
+      if (isHttp(song.driveFolderUrl)) $('linkDriveFolder').href = song.driveFolderUrl;
+      if (isHttp(song.lyricsDriveUrl)) $('linkLyricsFile').href = song.lyricsDriveUrl;
+      if (isHttp(song.mediaDriveUrl)) $('linkMediaFile').href = song.mediaDriveUrl;
+
+      const ytId = getYtId(song.mediaUrl);
+      const drvId = getDriveId(song.mediaUrl);
+      $('vinylStage').classList.add('hidden');
+      $('videoStage').classList.add('hidden');
+      $('embedStage').classList.add('hidden');
+
+      if (ytId) {
+        $('embedStage').classList.remove('hidden');
+        $('embedStageCaption').textContent = 'Pemutar Video YouTube';
+        $('embedIframe').src = 'https://www.youtube.com/embed/' + ytId + (autoPlay ? '?autoplay=1' : '');
+        $('embedExternalLink').href = song.mediaUrl;
+      } else if (drvId) {
+        $('embedStage').classList.remove('hidden');
+        $('embedStageCaption').textContent = 'Pemutar Arsip Google Drive';
+        $('embedIframe').src = 'https://drive.google.com/file/d/' + drvId + '/preview';
+        $('embedExternalLink').href = song.mediaUrl;
+      } else if (song.mediaType === 'MP4') {
+        $('videoStage').classList.remove('hidden');
+        $('mp4Player').src = isHttp(song.mediaUrl) ? song.mediaUrl : '';
+        if (autoPlay && isHttp(song.mediaUrl)) $('mp4Player').play().catch(() => {});
+      } else {
+        $('vinylStage').classList.remove('hidden');
+        $('mp3Player').src = isHttp(song.mediaUrl) ? song.mediaUrl : '';
+        if (autoPlay && isHttp(song.mediaUrl)) $('mp3Player').play().catch(() => {});
+      }
+      renderList();
+      lucide.createIcons();
+    }
+
+    function currentMedia() {
+      const s = state.songs.find((x) => x.id === state.activeId);
+      return (s && s.mediaType === 'MP4') ? $('mp4Player') : $('mp3Player');
+    }
+    function updatePlayBtn() {
+      $('vinylDisc').classList.toggle('playing', state.isPlaying);
+      $('playPauseIcon').setAttribute('data-lucide', state.isPlaying ? 'pause' : 'play');
+      lucide.createIcons();
+    }
+    function fmt(t) {
+      if (!isFinite(t) || t <= 0) return '0:00';
+      const m = Math.floor(t / 60), s = Math.floor(t % 60);
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function closeDrawer() {
+      $('sidebarDrawer').classList.add('-translate-x-full');
+      $('drawerBackdrop').classList.add('hidden');
+    }
+
+    async function syncFromGas() {
+      if (!state.gasUrl) return;
+      try {
+        const res = await callGas({ action: 'getSongs' });
+        if (Array.isArray(res.data) && res.data.length) {
+          state.songs = res.data;
+          renderList();
+          selectSong(state.songs[0].id, false);
+        }
+      } catch (err) {
+        toast('Gagal sinkronisasi: ' + err.message, true);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      $('gasUrlInput').value = state.gasUrl;
+
+      ['mp3Player', 'mp4Player'].forEach((id) => {
+        const m = $(id);
+        m.addEventListener('play', () => { state.isPlaying = true; updatePlayBtn(); });
+        m.addEventListener('pause', () => { state.isPlaying = false; updatePlayBtn(); });
+        m.addEventListener('timeupdate', () => {
+          if (m !== currentMedia()) return;
+          $('curTime').textContent = fmt(m.currentTime);
+          $('durTime').textContent = fmt(m.duration);
+          if (m.duration > 0) $('seekBar').value = (m.currentTime / m.duration) * 100;
+        });
+        m.addEventListener('ended', () => {
+          if (state.isLooping) { m.currentTime = 0; m.play(); }
+        });
+      });
+
+      $('mobileMenuBtn').onclick = () => { $('sidebarDrawer').classList.remove('-translate-x-full'); $('drawerBackdrop').classList.remove('hidden'); };
+      $('closeDrawerBtn').onclick = closeDrawer;
+      $('drawerBackdrop').onclick = closeDrawer;
+
+      $('searchInput').oninput = (e) => { state.query = e.target.value; $('clearSearchBtn').classList.toggle('hidden', !state.query); renderList(); };
+      $('clearSearchBtn').onclick = () => { state.query = ''; $('searchInput').value = ''; $('clearSearchBtn').classList.add('hidden'); renderList(); };
+      document.querySelectorAll('.filter-tab').forEach((b) => { b.onclick = () => { state.filter = b.dataset.filter; renderList(); }; });
+
+      $('fontUpBtn').onclick = () => { state.fontSize = Math.min(32, state.fontSize + 2); $('lyricsBody').style.fontSize = state.fontSize + 'px'; };
+      $('fontDownBtn').onclick = () => { state.fontSize = Math.max(14, state.fontSize - 2); $('lyricsBody').style.fontSize = state.fontSize + 'px'; };
+
+      $('playPauseBtn').onclick = () => { const m = currentMedia(); if (m.paused) m.play().catch(() => {}); else m.pause(); };
+      $('seekBar').oninput = (e) => { const m = currentMedia(); if (m.duration) m.currentTime = (parseFloat(e.target.value) / 100) * m.duration; };
+      $('volBar').oninput = (e) => { const v = parseFloat(e.target.value); $('mp3Player').volume = v; $('mp4Player').volume = v; };
+      $('loopBtn').onclick = () => { state.isLooping = !state.isLooping; $('loopBtn').classList.toggle('t-accent', state.isLooping); };
+      $('prevBtn').onclick = () => { const l = filteredSongs(); const i = l.findIndex(x=>x.id===state.activeId); if (l.length) selectSong(l[(i-1+l.length)%l.length].id, true); };
+      $('nextBtn').onclick = () => { const l = filteredSongs(); const i = l.findIndex(x=>x.id===state.activeId); if (l.length) selectSong(l[(i+1)%l.length].id, true); };
+
+      // Modals
+      $('openAiBtn').onclick = () => $('aiModal').classList.remove('hidden');
+      $('openThemeBtn').onclick = () => $('themeModal').classList.remove('hidden');
+      $('openConnectBtn').onclick = () => $('connectModal').classList.remove('hidden');
+      document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => $(b.dataset.close).classList.add('hidden'); });
+
+      // Custom Color Pickers
+      ['pickCanvas','pickSurface','pickAccent','pickText'].forEach((id) => {
+        $(id).oninput = () => {
+          state.theme.mode = 'custom';
+          state.theme.custom = {
+            bgCanvas: $('pickCanvas').value,
+            bgSurface: $('pickSurface').value,
+            accentPrimary: $('pickAccent').value,
+            textPrimary: $('pickText').value
+          };
+          applyTheme();
+        };
+      });
+      $('resetThemeBtn').onclick = () => { state.theme = { mode: 'preset', presetId: 'piringan-klasik', custom: INITIAL_THEME.custom }; applyTheme(); };
+
+      // GAS Connect
+      $('saveGasUrlBtn').onclick = async () => {
+        state.gasUrl = $('gasUrlInput').value.trim();
+        localStorage.setItem('kp_gas_url', state.gasUrl);
+        toast('URL Google Apps Script disimpan.');
+        await syncFromGas();
+      };
+      $('testGasBtn').onclick = async () => {
+        const u = $('gasUrlInput').value.trim();
+        if (!u) return toast('Masukkan URL Apps Script terlebih dahulu.', true);
+        try {
+          const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'action=ping');
+          const j = await r.json();
+          if (!j.success) throw new Error(j.message);
+          $('gasLinksBox').classList.remove('hidden');
+          if (isHttp(j.spreadsheetUrl)) $('openSheetLink').href = j.spreadsheetUrl;
+          if (isHttp(j.driveFolderUrl)) $('openDriveLink').href = j.driveFolderUrl;
+          toast('Koneksi Spreadsheet & Drive berhasil!');
+        } catch (err) { toast('Uji koneksi gagal: ' + err.message, true); }
+      };
+      $('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const res = await callGas({ action: 'login', username: $('loginUser').value.trim(), password: $('loginPass').value.trim() });
+          toast('Selamat datang, ' + res.user.fullName);
+          $('connectModal').classList.add('hidden');
+        } catch (err) { toast(err.message, true); }
+      };
+
+      // AI Search & Save All to Spreadsheet + Drive
+      $('aiSearchForm').onsubmit = async (e) => {
+        e.preventDefault();
+        $('aiErrorBox').classList.add('hidden');
+        if (!state.gasUrl) {
+          $('aiErrorBox').textContent = 'Hubungkan URL Google Apps Script (Code.gs) terlebih dahulu pada menu Spreadsheet & Drive untuk menjalankan Pencarian AI.';
+          $('aiErrorBox').classList.remove('hidden');
+          return;
+        }
+        $('aiSearchSubmit').disabled = true;
+        $('aiSearchSubmit').textContent = 'Mencari...';
+        try {
+          const res = await callGas({ action: 'aiSearch', query: $('aiQueryInput').value.trim() });
+          const d = res.data;
+          $('aiResTitle').value = d.title || '';
+          $('aiResComposer').value = d.composer || '';
+          $('aiResAlbum').value = d.album || '';
+          $('aiResYear').value = d.year || '';
+          $('aiResMediaType').value = d.mediaType || 'YOUTUBE';
+          $('aiResMediaUrl').value = d.mediaUrl || '';
+          $('aiResLyrics').value = d.lyrics || '';
+          state.aiLastNote = d.historicalNote || '';
+          $('aiCandidatesList').innerHTML = (d.mediaCandidates || []).map((c) =>
+            '<button type="button" data-url="' + esc(c.url) + '" data-type="' + esc(c.mediaType) + '" class="cand-btn px-2.5 py-1 rounded-md border t-border text-[11px] hover:opacity-80">' + esc(c.mediaType + ': ' + c.label.slice(0, 36)) + '</button>'
+          ).join('');
+          document.querySelectorAll('.cand-btn').forEach((b) => {
+            b.onclick = () => { $('aiResMediaUrl').value = b.dataset.url; $('aiResMediaType').value = b.dataset.type; };
+          });
+          $('aiResultPanel').classList.remove('hidden');
+        } catch (err) {
+          $('aiErrorBox').textContent = err.message;
+          $('aiErrorBox').classList.remove('hidden');
+        } finally {
+          $('aiSearchSubmit').disabled = false;
+          $('aiSearchSubmit').textContent = 'Cari AI';
+        }
+      };
+
+      $('aiSaveAllBtn').onclick = async () => {
+        const songData = {
+          title: $('aiResTitle').value.trim(),
+          artist: 'Koes Plus',
+          composer: $('aiResComposer').value.trim(),
+          album: $('aiResAlbum').value.trim(),
+          year: $('aiResYear').value.trim(),
+          genre: 'Pop Klasik Indonesia',
+          mediaType: $('aiResMediaType').value,
+          mediaUrl: $('aiResMediaUrl').value.trim(),
+          lyrics: $('aiResLyrics').value,
+          historicalNote: state.aiLastNote
+        };
+        if (!songData.title || !songData.lyrics) return toast('Judul dan lirik wajib diisi.', true);
+        let uploadedMedia = null;
+        const file = $('aiLocalFile').files[0];
+        if (file) {
+          if (file.size > 12 * 1024 * 1024) return toast('Ukuran file maksimal 12 MB.', true);
+          const b64 = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+            fr.onerror = reject;
+            fr.readAsDataURL(file);
+          });
+          uploadedMedia = { fileName: file.name, mimeType: file.type, base64Data: b64 };
+        }
+        $('aiSaveAllBtn').disabled = true;
+        try {
+          if (state.gasUrl) {
+            const res = await callGas({ action: 'saveAllToSheetAndDrive', data: songData, uploadedMedia });
+            state.songs.unshift(res.data);
+            selectSong(res.data.id, false);
+            toast('Berhasil disimpan ke Spreadsheet & Google Drive!');
+          } else {
+            const localSong = Object.assign({ id: 'kp_' + Date.now(), updatedAt: new Date().toISOString() }, songData);
+            state.songs.unshift(localSong);
+            localStorage.setItem('kp_local_songs', JSON.stringify(state.songs));
+            selectSong(localSong.id, false);
+            toast('Tersimpan di arsip lokal.');
+          }
+          $('aiModal').classList.add('hidden');
+        } catch (err) {
+          toast('Gagal menyimpan: ' + err.message, true);
+        } finally {
+          $('aiSaveAllBtn').disabled = false;
+        }
+      };
+
+      // Manual CRUD
+      $('addSongBtn').onclick = () => { $('songForm').reset(); $('fId').value = ''; $('fArtist').value = 'Koes Plus'; $('songModalTitle').textContent = 'Tambah Lagu Koes Plus'; $('songModal').classList.remove('hidden'); };
+      $('editSongBtn').onclick = () => {
+        const s = state.songs.find((x) => x.id === state.activeId);
+        if (!s) return;
+        $('fId').value = s.id; $('fTitle').value = s.title; $('fArtist').value = s.artist;
+        $('fAlbum').value = s.album || ''; $('fYear').value = s.year || ''; $('fComposer').value = s.composer || '';
+        $('fMediaType').value = s.mediaType || 'MP3'; $('fMediaUrl').value = s.mediaUrl || ''; $('fLyrics').value = s.lyrics || '';
+        $('songModalTitle').textContent = 'Edit Lagu & Lirik';
+        $('songModal').classList.remove('hidden');
+      };
+      $('songForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = $('fId').value.trim();
+        const data = {
+          id: id || undefined, title: $('fTitle').value.trim(), artist: $('fArtist').value.trim(),
+          album: $('fAlbum').value.trim(), year: $('fYear').value.trim(), composer: $('fComposer').value.trim(),
+          mediaType: $('fMediaType').value, mediaUrl: $('fMediaUrl').value.trim(), lyrics: $('fLyrics').value
+        };
+        try {
+          if (state.gasUrl) {
+            const res = await callGas({ action: id ? 'updateSong' : 'addSong', data });
+            if (id) state.songs = state.songs.map((x) => x.id === id ? res.data : x);
+            else state.songs.unshift(res.data);
+            selectSong(res.data.id, false);
+          } else {
+            if (id) state.songs = state.songs.map((x) => x.id === id ? Object.assign({}, x, data, { updatedAt: new Date().toISOString() }) : x);
+            else state.songs.unshift(Object.assign({ id: 'kp_' + Date.now(), updatedAt: new Date().toISOString() }, data));
+            localStorage.setItem('kp_local_songs', JSON.stringify(state.songs));
+            selectSong(id || state.songs[0].id, false);
+          }
+          $('songModal').classList.add('hidden');
+          toast('Data lagu berhasil disimpan.');
+        } catch (err) { toast(err.message, true); }
+      };
+      $('deleteSongBtn').onclick = async () => {
+        const id = state.activeId;
+        if (!id) return;
+        try {
+          if (state.gasUrl) await callGas({ action: 'deleteSong', id });
+          state.songs = state.songs.filter((x) => x.id !== id);
+          localStorage.setItem('kp_local_songs', JSON.stringify(state.songs));
+          if (state.songs.length) selectSong(state.songs[0].id, false);
+          else { $('lyricView').classList.add('hidden'); $('emptyView').classList.remove('hidden'); renderList(); }
+          toast('Lagu dihapus.');
+        } catch (err) { toast(err.message, true); }
+      };
+
+      renderList();
+      if (state.songs.length) selectSong(state.songs[0].id, false);
+      if (state.gasUrl) syncFromGas();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
