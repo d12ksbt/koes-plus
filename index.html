@@ -8,6 +8,10 @@
   <meta property="og:title" content="Pustaka Koes Plus — Arsip Lirik &amp; Pemutar MP3" />
   <meta property="og:description" content="Koleksi lirik lagu Koes Plus dengan pemutar MP3 real, ganti huruf, dan auto-scroll." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" />
+  <link rel="icon" type="image/png" href="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" />
+  <link rel="shortcut icon" type="image/png" href="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" />
+  <link rel="apple-touch-icon" href="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -113,7 +117,8 @@
   <!-- VIEW 1: BOOT LOADING                                                      -->
   <!-- ========================================================================= -->
   <div id="bootLoadingView" class="h-[100dvh] w-full flex flex-col items-center justify-center gap-3">
-    <i data-lucide="loader-2" class="w-8 h-8 theme-accent-text animate-spin"></i>
+    <img src="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" alt="Logo Pustaka Koes Plus" class="w-14 h-14 rounded-xl object-contain" />
+    <i data-lucide="loader-2" class="w-6 h-6 theme-accent-text animate-spin"></i>
     <p class="text-xs theme-muted">Memeriksa sesi akun...</p>
   </div>
 
@@ -123,7 +128,8 @@
   <div id="authGateView" class="hidden h-[100dvh] w-full overflow-y-auto flex items-center justify-center p-4">
     <!-- Card: Login & Register -->
     <div id="authCard" class="theme-surface border theme-border rounded-2xl w-full max-w-md p-6 sm:p-8 space-y-6 shadow-2xl my-auto">
-      <div class="text-center space-y-1.5">
+      <div class="text-center space-y-2">
+        <img src="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" alt="Logo Pustaka Koes Plus" class="w-16 h-16 rounded-2xl object-contain mx-auto" />
         <h1 class="font-serif text-3xl font-semibold tracking-tight">Pustaka Koes Plus</h1>
         <p id="authSubtitle" class="text-xs theme-muted">Masuk untuk mengakses arsip lirik &amp; pemutar MP3</p>
       </div>
@@ -216,9 +222,11 @@
 
     <!-- Card: Pending Approval (Status 0) -->
     <div id="pendingApprovalCard" class="hidden theme-surface border theme-border rounded-2xl w-full max-w-md p-6 sm:p-8 space-y-5 shadow-2xl my-auto">
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-full theme-accent-soft theme-accent-text flex items-center justify-center mx-auto">
-          <i data-lucide="clock" class="w-6 h-6"></i>
+      <div class="text-center space-y-2.5">
+        <img src="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" alt="Logo Pustaka Koes Plus" class="w-14 h-14 rounded-xl object-contain mx-auto" />
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg theme-accent-soft theme-accent-text text-[11px] font-medium">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span>Status 0 — Menunggu Persetujuan</span>
         </div>
         <h1 class="font-serif text-2xl font-semibold">Menunggu Persetujuan Admin</h1>
         <p class="text-xs theme-muted leading-relaxed">
@@ -254,7 +262,10 @@
           <button id="openDrawerBtn" type="button" class="lg:hidden p-2 rounded-lg border theme-border hover:opacity-80" aria-label="Buka daftar lagu">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
-          <span class="font-serif text-xl sm:text-2xl font-semibold tracking-tight whitespace-nowrap truncate">Pustaka Koes Plus</span>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="https://github.com/d12ksbt/koes-plus/releases/download/logo/lirik.png" alt="Logo Pustaka Koes Plus" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain shrink-0" />
+            <span class="font-serif text-xl sm:text-2xl font-semibold tracking-tight whitespace-nowrap truncate">Pustaka Koes Plus</span>
+          </div>
         </div>
 
         <nav class="hidden md:flex items-center gap-6 text-sm font-medium theme-muted">
@@ -656,7 +667,7 @@
         <form id="aiSearchForm" class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
             <span id="aiInputIconWrap" class="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none"><i data-lucide="search" class="w-4 h-4 theme-muted"></i></span>
-            <input id="aiQueryInput" type="text" placeholder="Ketik judul lagu Koes Plus, mis. Kolam Susu..." class="w-full theme-elevated border theme-border rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none" />
+            <input id="aiQueryInput" type="text" autocomplete="off" placeholder="Ketik judul lagu Koes Plus, mis. Kolam Susu..." class="w-full theme-elevated border theme-border rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none" />
           </div>
           <button id="aiSearchSubmitBtn" type="submit" class="theme-accent-bg px-5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 whitespace-nowrap">
             <span id="aiBtnIconWrap" class="inline-flex"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
@@ -1525,8 +1536,42 @@
     // =========================================================================
     // MODALS & DRAWER
     // =========================================================================
-    function openModal(id) { const el = $(id); if (el) el.classList.remove('hidden'); }
-    function closeModal(id) { const el = $(id); if (el) el.classList.add('hidden'); }
+    let aiSearchRequestSeq = 0;
+
+    function resetAiSearchModal() {
+      aiSearchRequestSeq += 1;
+      $('aiQueryInput').value = '';
+      $('aiTitle').value = '';
+      $('aiArtist').value = '';
+      $('aiAlbum').value = '';
+      $('aiYear').value = '';
+      $('aiComposer').value = '';
+      $('aiNote').value = '';
+      $('aiLyrics').value = '';
+      $('aiErrorBox').textContent = '';
+      $('aiErrorBox').classList.add('hidden');
+      $('aiLoadingBox').classList.add('hidden');
+      $('aiResultPanel').classList.add('hidden');
+      $('aiFooterBar').classList.add('hidden');
+      $('aiSearchSubmitBtn').disabled = false;
+      setIcon('aiInputIconWrap', 'search', 'w-4 h-4 theme-muted');
+      setIcon('aiBtnIconWrap', 'sparkles', 'w-4 h-4');
+      $('aiBtnLabel').textContent = 'Cari Lirik';
+      $('aiSaveBtn').disabled = false;
+      setIcon('aiSaveIconWrap', 'save', 'w-4 h-4');
+      $('aiSaveLabel').textContent = 'Simpan Lirik';
+    }
+
+    function openModal(id) {
+      if (id === 'aiModal') resetAiSearchModal();
+      const el = $(id);
+      if (el) el.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      const el = $(id);
+      if (el) el.classList.add('hidden');
+      if (id === 'aiModal') resetAiSearchModal();
+    }
     function openMobileDrawer() { $('sidebarDrawer').classList.remove('-translate-x-full'); $('drawerBackdrop').classList.remove('hidden'); }
     function closeMobileDrawer() { $('sidebarDrawer').classList.add('-translate-x-full'); $('drawerBackdrop').classList.add('hidden'); }
 
@@ -2098,9 +2143,18 @@
         if (!state.isAdmin) return;
         const q = $('aiQueryInput').value.trim();
         if (!q) return;
+        const seq = ++aiSearchRequestSeq;
+        $('aiErrorBox').textContent = '';
         $('aiErrorBox').classList.add('hidden');
         $('aiResultPanel').classList.add('hidden');
         $('aiFooterBar').classList.add('hidden');
+        $('aiTitle').value = '';
+        $('aiArtist').value = '';
+        $('aiAlbum').value = '';
+        $('aiYear').value = '';
+        $('aiComposer').value = '';
+        $('aiNote').value = '';
+        $('aiLyrics').value = '';
         $('aiLoadingBox').classList.remove('hidden');
         const btn = $('aiSearchSubmitBtn');
         btn.disabled = true;
@@ -2109,6 +2163,7 @@
         $('aiBtnLabel').textContent = 'Mencari...';
         try {
           const res = await gasPost({ action: 'aiSearch', query: q });
+          if (seq !== aiSearchRequestSeq) return;
           const d = res.data || {};
           $('aiTitle').value = d.title || q;
           $('aiArtist').value = d.artist || 'Koes Plus';
@@ -2120,14 +2175,17 @@
           $('aiResultPanel').classList.remove('hidden');
           $('aiFooterBar').classList.remove('hidden');
         } catch (err) {
+          if (seq !== aiSearchRequestSeq) return;
           $('aiErrorBox').textContent = err && err.message ? err.message : 'Pencarian lirik AI gagal.';
           $('aiErrorBox').classList.remove('hidden');
         } finally {
-          $('aiLoadingBox').classList.add('hidden');
-          btn.disabled = false;
-          setIcon('aiInputIconWrap', 'search', 'w-4 h-4 theme-muted');
-          setIcon('aiBtnIconWrap', 'sparkles', 'w-4 h-4');
-          $('aiBtnLabel').textContent = 'Cari Lirik';
+          if (seq === aiSearchRequestSeq) {
+            $('aiLoadingBox').classList.add('hidden');
+            btn.disabled = false;
+            setIcon('aiInputIconWrap', 'search', 'w-4 h-4 theme-muted');
+            setIcon('aiBtnIconWrap', 'sparkles', 'w-4 h-4');
+            $('aiBtnLabel').textContent = 'Cari Lirik';
+          }
         }
       });
 
