@@ -710,7 +710,7 @@
   <!-- ========================================================================= -->
   <!-- MODAL: TAMBAH / EDIT LIRIK & MP3 (ADMIN ONLY)                             -->
   <!-- ========================================================================= -->
-  <div id="songFormModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="songFormModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="theme-surface border theme-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-6 py-4 border-b theme-border shrink-0">
         <div class="flex items-center gap-2.5">
@@ -734,20 +734,24 @@
             <div class="space-y-1"><label class="text-xs theme-muted">Pencipta</label><input id="formComposer" type="text" class="w-full theme-elevated border theme-border rounded-lg px-3 py-2 text-sm outline-none" /></div>
           </div>
         </div>
-        <div class="rounded-xl border theme-border theme-elevated p-3.5 space-y-3">
+        <div id="mp3DropZone" class="rounded-xl border border-dashed theme-border theme-elevated p-3.5 space-y-3 transition-colors">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="text-xs font-medium flex items-center gap-1.5">
+            <div class="text-xs font-medium flex items-center gap-1.5">
               <i data-lucide="file-audio" class="w-3.5 h-3.5 theme-accent-text"></i>
-              <span>Audio MP3 (Unggah File atau Tempel Tautan)</span>
-            </label>
+              <span>Audio MP3 / MPEG (Unggah File atau Tempel Tautan)</span>
+            </div>
             <div class="flex items-center gap-2">
-              <input id="formMp3File" type="file" accept=".mp3,audio/mpeg,audio/*" class="hidden" />
-              <button id="pickMp3FileBtn" type="button" class="px-3 py-1.5 rounded-lg border theme-border theme-surface text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-85 disabled:opacity-50 transition">
+              <input id="formMp3File" type="file" accept=".mp3,.mpeg,.m4a,.wav,.ogg,.aac" class="sr-only" />
+              <label id="pickMp3FileBtn" for="formMp3File" class="cursor-pointer px-3 py-1.5 rounded-lg border theme-border theme-surface text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-85 transition select-none">
                 <i data-lucide="upload" class="w-3.5 h-3.5 theme-accent-text"></i>
-                <span>Pilih File MP3</span>
-              </button>
+                <span>Pilih File Audio</span>
+              </label>
             </div>
           </div>
+
+          <p class="text-[11px] theme-muted">
+            Bisa klik <strong>Pilih File Audio</strong> atau langsung <strong>tarik &amp; lepas (drag &amp; drop)</strong> file MP3/MPEG/M4A ke kotak ini (maks. 15 MB).
+          </p>
 
           <div id="selectedMp3Row" class="hidden rounded-lg border theme-border theme-surface px-3 py-2.5 flex-wrap items-center justify-between gap-2 text-xs">
             <div class="min-w-0 flex-1">
@@ -772,7 +776,7 @@
 
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] theme-muted">Tautan Audio MP3 (otomatis terisi setelah unggah, maks. 15 MB)</span>
+              <span class="text-[11px] theme-muted">Tautan Audio MP3 (otomatis terisi setelah unggah)</span>
               <button id="clearMp3UrlBtn" type="button" class="hidden text-[11px] text-red-400 hover:underline inline-flex items-center gap-1">
                 <i data-lucide="trash-2" class="w-3 h-3"></i>
                 <span>Hapus MP3</span>
@@ -2319,8 +2323,53 @@
         }
       });
 
-      // MP3 File Picker & Upload inside Song Form (Admin Only)
-      $('pickMp3FileBtn').addEventListener('click', () => $('formMp3File').click());
+      // MP3 File Picker & Drag-and-Drop Upload inside Song Form (Admin Only)
+      function setAudioPickerDisabled(disabled) {
+        $('formMp3File').disabled = disabled;
+        $('pickMp3FileBtn').classList.toggle('opacity-50', disabled);
+        $('pickMp3FileBtn').classList.toggle('pointer-events-none', disabled);
+      }
+
+      function handlePickedAudioFile(file) {
+        $('songFormError').classList.add('hidden');
+        $('mp3UploadNotice').classList.add('hidden');
+        $('mp3UploadNotice').classList.remove('flex');
+        if (!file) {
+          selectedMp3File = null;
+          $('selectedMp3Row').classList.add('hidden');
+          $('selectedMp3Row').classList.remove('flex');
+          return;
+        }
+        const lower = file.name.toLowerCase();
+        const isAudio =
+          (file.type && file.type.startsWith('audio/')) ||
+          lower.endsWith('.mp3') ||
+          lower.endsWith('.mpeg') ||
+          lower.endsWith('.m4a') ||
+          lower.endsWith('.wav') ||
+          lower.endsWith('.ogg') ||
+          lower.endsWith('.aac');
+        if (!isAudio) {
+          $('songFormError').textContent = 'Format file harus berupa audio MP3, MPEG, M4A, WAV, OGG, atau AAC.';
+          $('songFormError').classList.remove('hidden');
+          $('formMp3File').value = '';
+          selectedMp3File = null;
+          return;
+        }
+        if (file.size > MAX_MP3_BYTES) {
+          $('songFormError').textContent = 'Ukuran file terlalu besar (' + formatFileSize(file.size) + '). Maksimal 15 MB.';
+          $('songFormError').classList.remove('hidden');
+          $('formMp3File').value = '';
+          selectedMp3File = null;
+          return;
+        }
+        selectedMp3File = file;
+        $('selectedMp3Name').textContent = file.name;
+        $('selectedMp3Size').textContent = formatFileSize(file.size) + ' · Siap diunggah';
+        $('selectedMp3Row').classList.remove('hidden');
+        $('selectedMp3Row').classList.add('flex');
+      }
+
       $('formMediaUrl').addEventListener('input', syncMp3UrlClearBtn);
       $('clearMp3UrlBtn').addEventListener('click', () => {
         $('formMediaUrl').value = '';
@@ -2335,37 +2384,29 @@
         $('selectedMp3Row').classList.remove('flex');
       });
       $('formMp3File').addEventListener('change', (e) => {
-        $('songFormError').classList.add('hidden');
-        $('mp3UploadNotice').classList.add('hidden');
-        $('mp3UploadNotice').classList.remove('flex');
         const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-        if (!file) {
-          selectedMp3File = null;
-          $('selectedMp3Row').classList.add('hidden');
-          $('selectedMp3Row').classList.remove('flex');
-          return;
-        }
-        const lower = file.name.toLowerCase();
-        const isAudio = (file.type && file.type.startsWith('audio/')) || lower.endsWith('.mp3') || lower.endsWith('.m4a') || lower.endsWith('.wav') || lower.endsWith('.ogg');
-        if (!isAudio) {
-          $('songFormError').textContent = 'Format file harus berupa audio MP3 (atau M4A/WAV/OGG).';
-          $('songFormError').classList.remove('hidden');
-          e.target.value = '';
-          selectedMp3File = null;
-          return;
-        }
-        if (file.size > MAX_MP3_BYTES) {
-          $('songFormError').textContent = 'Ukuran file terlalu besar (' + formatFileSize(file.size) + '). Maksimal 15 MB.';
-          $('songFormError').classList.remove('hidden');
-          e.target.value = '';
-          selectedMp3File = null;
-          return;
-        }
-        selectedMp3File = file;
-        $('selectedMp3Name').textContent = file.name;
-        $('selectedMp3Size').textContent = formatFileSize(file.size) + ' · Siap diunggah';
-        $('selectedMp3Row').classList.remove('hidden');
-        $('selectedMp3Row').classList.add('flex');
+        handlePickedAudioFile(file);
+      });
+
+      const dropZone = $('mp3DropZone');
+      ['dragenter', 'dragover'].forEach((evName) => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!$('formMp3File').disabled) dropZone.classList.add('theme-accent-soft');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evName) => {
+        dropZone.addEventListener(evName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('theme-accent-soft');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        if ($('formMp3File').disabled) return;
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0] ? e.dataTransfer.files[0] : null;
+        if (file) handlePickedAudioFile(file);
       });
 
       $('uploadMp3NowBtn').addEventListener('click', async () => {
@@ -2375,7 +2416,7 @@
         $('songFormError').classList.add('hidden');
         upBtn.disabled = true;
         saveBtn.disabled = true;
-        $('pickMp3FileBtn').disabled = true;
+        setAudioPickerDisabled(true);
         setIcon('uploadMp3IconWrap', 'loader-2', 'w-3.5 h-3.5 animate-spin');
         $('uploadMp3Label').textContent = 'Mengunggah...';
         try {
@@ -2386,14 +2427,14 @@
           $('mp3UploadNoticeText').textContent = 'File "' + uploadedFileName + '" berhasil diunggah dan siap disimpan.';
           $('mp3UploadNotice').classList.remove('hidden');
           $('mp3UploadNotice').classList.add('flex');
-          showToast('File MP3 berhasil diunggah.', 'ok');
+          showToast('File audio berhasil diunggah.', 'ok');
         } catch (err) {
-          $('songFormError').textContent = err && err.message ? err.message : 'Gagal mengunggah file MP3.';
+          $('songFormError').textContent = err && err.message ? err.message : 'Gagal mengunggah file audio.';
           $('songFormError').classList.remove('hidden');
         } finally {
           upBtn.disabled = false;
           saveBtn.disabled = false;
-          $('pickMp3FileBtn').disabled = false;
+          setAudioPickerDisabled(false);
           setIcon('uploadMp3IconWrap', 'upload', 'w-3.5 h-3.5');
           $('uploadMp3Label').textContent = 'Unggah MP3';
         }
@@ -2410,7 +2451,7 @@
         if (!title || !lyrics) { $('songFormError').textContent = 'Judul dan lirik wajib diisi.'; $('songFormError').classList.remove('hidden'); return; }
         const btn = $('songFormSubmitBtn');
         btn.disabled = true;
-        $('pickMp3FileBtn').disabled = true;
+        setAudioPickerDisabled(true);
         $('uploadMp3NowBtn').disabled = true;
         setIcon('songFormIconWrap', 'loader-2', 'w-3.5 h-3.5 animate-spin');
         $('songFormSubmitLabel').textContent = selectedMp3File ? 'Mengunggah MP3...' : 'Menyimpan...';
@@ -2443,7 +2484,7 @@
           $('songFormError').classList.remove('hidden');
         } finally {
           btn.disabled = false;
-          $('pickMp3FileBtn').disabled = false;
+          setAudioPickerDisabled(false);
           $('uploadMp3NowBtn').disabled = false;
           setIcon('songFormIconWrap', 'save', 'w-3.5 h-3.5');
           $('songFormSubmitLabel').textContent = id ? 'Simpan Perubahan' : 'Simpan Lirik';
