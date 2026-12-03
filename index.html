@@ -188,13 +188,13 @@
           <input id="regFullName" type="text" required maxlength="100" placeholder="Nama lengkap Anda" class="w-full theme-elevated border theme-border rounded-xl px-3.5 py-2.5 text-sm outline-none" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-medium theme-muted">No. HP Aktif (menerima SMS OTP)</label>
+          <label class="text-xs font-medium theme-muted">No. WhatsApp Aktif (menerima OTP WA)</label>
           <input id="regPhone" type="tel" required placeholder="081234567890" class="w-full theme-elevated border theme-border rounded-xl px-3.5 py-2.5 text-sm font-mono outline-none" />
           <p id="regPhonePreview" class="hidden text-[10px] theme-muted font-mono"></p>
         </div>
         <button id="sendOtpBtn" type="submit" class="w-full theme-accent-bg py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition">
           <span id="sendOtpIcon" class="inline-flex"><i data-lucide="user-plus" class="w-4 h-4"></i></span>
-          <span id="sendOtpText">Kirim Kode OTP ke No. HP</span>
+          <span id="sendOtpText">Kirim Kode OTP ke WhatsApp</span>
         </button>
         <div class="text-center pt-1">
           <button id="switchToLoginBtn" type="button" class="text-xs theme-muted hover:opacity-100">
@@ -203,10 +203,10 @@
         </div>
       </form>
 
-      <!-- REGISTER STEP 2: VERIFY 6-DIGIT OTP -->
+      <!-- REGISTER STEP 2: VERIFY 6-DIGIT WHATSAPP OTP -->
       <form id="otpVerifyForm" class="hidden space-y-4">
         <div class="space-y-1.5">
-          <label class="text-xs font-medium theme-muted">Kode OTP (6 Digit)</label>
+          <label class="text-xs font-medium theme-muted">Kode OTP WhatsApp (6 Digit)</label>
           <input id="otpCodeInput" type="text" inputmode="numeric" maxlength="6" required placeholder="• • • • • •" class="w-full theme-elevated border theme-border rounded-xl px-4 py-3 text-center font-mono text-2xl tracking-[0.4em] outline-none" />
         </div>
         <button id="verifyOtpBtn" type="submit" class="w-full theme-accent-bg py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition">
@@ -214,8 +214,8 @@
           <span id="verifyOtpText">Verifikasi OTP &amp; Daftar</span>
         </button>
         <div class="flex items-center justify-between text-xs pt-1">
-          <button id="backToRegFormBtn" type="button" class="theme-muted hover:opacity-100">Ubah data / No. HP</button>
-          <button id="resendOtpBtn" type="button" class="font-semibold theme-accent-text disabled:opacity-45">Kirim ulang OTP</button>
+          <button id="backToRegFormBtn" type="button" class="theme-muted hover:opacity-100">Ubah data / No. WA</button>
+          <button id="resendOtpBtn" type="button" class="font-semibold theme-accent-text disabled:opacity-45">Kirim ulang OTP WA</button>
         </div>
       </form>
     </div>
@@ -230,13 +230,13 @@
         </div>
         <h1 class="font-serif text-2xl font-semibold">Menunggu Persetujuan Admin</h1>
         <p class="text-xs theme-muted leading-relaxed">
-          Pendaftaran Anda berhasil dan nomor HP telah terverifikasi OTP. Akun Anda saat ini berstatus <strong class="theme-accent-text">0 (Belum Disetujui)</strong>.
+          Pendaftaran Anda berhasil dan nomor WhatsApp telah terverifikasi OTP. Akun Anda saat ini berstatus <strong class="theme-accent-text">0 (Belum Disetujui)</strong>.
         </p>
       </div>
       <div class="theme-elevated border theme-border rounded-xl p-4 space-y-2 text-xs">
         <div class="flex justify-between gap-2"><span class="theme-muted">Nama Lengkap</span><span id="pendingFullName" class="font-medium"></span></div>
         <div class="flex justify-between gap-2"><span class="theme-muted">Username</span><span id="pendingUsername" class="font-mono"></span></div>
-        <div class="flex justify-between gap-2"><span class="theme-muted">No. HP (OTP Terverifikasi)</span><span id="pendingPhone" class="font-mono text-emerald-400"></span></div>
+        <div class="flex justify-between gap-2"><span class="theme-muted">No. WhatsApp (OTP Terverifikasi)</span><span id="pendingPhone" class="font-mono text-emerald-400"></span></div>
         <div class="flex justify-between gap-2 pt-1.5 border-t theme-border"><span class="theme-muted">Status Akses</span><span class="font-semibold theme-accent-text">0 — Belum Disetujui</span></div>
       </div>
       <p class="text-[11px] theme-muted text-center leading-relaxed">
@@ -851,14 +851,11 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
     import {
-      EmailAuthProvider,
+      createUserWithEmailAndPassword,
       getAuth,
       GoogleAuthProvider,
-      linkWithCredential,
       onAuthStateChanged,
-      RecaptchaVerifier,
       signInWithEmailAndPassword,
-      signInWithPhoneNumber,
       signInWithPopup,
       signOut
     } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
@@ -978,9 +975,7 @@
       isMuted: false,
       theme: loadSavedTheme(),
       pendingDeleteSongId: null,
-      confirmationResult: null,
-      recaptchaVerifier: null,
-      phoneVerifiedMidReg: false,
+      verifiedWaPhone: null,
       otpCooldown: 0,
       otpTimer: null
     };
@@ -1032,10 +1027,8 @@
       const code = err && err.code ? String(err.code) : '';
       if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'Username atau password tidak cocok.';
       if (code === 'auth/email-already-in-use' || code === 'auth/credential-already-in-use') return 'Username sudah terdaftar. Gunakan username lain.';
-      if (code === 'auth/invalid-verification-code') return 'Kode OTP salah. Periksa kembali SMS yang masuk.';
-      if (code === 'auth/code-expired') return 'Kode OTP kedaluwarsa. Silakan kirim ulang OTP.';
-      if (code === 'auth/operation-not-allowed') return 'Aktifkan provider Email/Password dan Phone di Firebase Console (Authentication > Sign-in method).';
-      if (code === 'auth/billing-not-enabled') return 'Pengiriman SMS OTP memerlukan aktivasi Phone Auth / nomor uji di Firebase Console.';
+      if (code === 'auth/weak-password') return 'Password minimal 6 karakter.';
+      if (code === 'auth/operation-not-allowed') return 'Aktifkan provider Email/Password di Firebase Console (Authentication > Sign-in method).';
       if (code === 'auth/unauthorized-domain') return 'Tambahkan domain ini ke Firebase Console > Authentication > Settings > Authorized domains.';
       if (code === 'auth/popup-closed-by-user') return 'Jendela login Google ditutup sebelum selesai.';
       return (err && err.message) ? err.message : 'Terjadi kesalahan autentikasi.';
@@ -1931,8 +1924,8 @@
       $('authSubtitle').textContent = mode === 'login'
         ? 'Masuk untuk mengakses arsip lirik & pemutar MP3'
         : mode === 'otp'
-          ? 'Verifikasi Nomor HP dengan Kode OTP SMS'
-          : 'Buat akun baru — verifikasi nomor HP aktif dengan OTP';
+          ? 'Verifikasi Nomor HP dengan Kode OTP WhatsApp'
+          : 'Buat akun baru — verifikasi nomor WhatsApp aktif dengan OTP';
     }
 
     function startOtpCooldown() {
@@ -1946,46 +1939,43 @@
         if (state.otpCooldown <= 0) {
           clearInterval(state.otpTimer);
           btn.disabled = false;
-          btn.textContent = 'Kirim ulang OTP';
+          btn.textContent = 'Kirim ulang OTP WA';
         } else {
           btn.textContent = 'Kirim ulang (' + state.otpCooldown + 'd)';
         }
       }, 1000);
     }
 
-    async function finalizeRegistration(cleanUser, cleanName, normPhone, password) {
-      const currentUser = auth.currentUser;
-      if (!currentUser) throw new Error('Sesi verifikasi OTP tidak ditemukan.');
-      const unameSnap = await getDoc(doc(db, 'usernames', cleanUser));
-      if (unameSnap.exists()) {
-        state.phoneVerifiedMidReg = true;
-        $('regPhone').disabled = true;
-        $('sendOtpText').textContent = 'Selesaikan Pendaftaran';
-        setAuthMode('register');
-        showAuthAlert('Username sudah digunakan. Silakan ganti username lalu klik Selesaikan Pendaftaran.', '');
-        return;
-      }
-
-      const hasPw = currentUser.providerData.some((p) => p.providerId === 'password');
-      if (!hasPw) {
-        const cred = EmailAuthProvider.credential(usernameToEmail(cleanUser), password);
-        await linkWithCredential(currentUser, cred);
+    async function finalizeRegistration(cleanUser, cleanName, verifiedPhone, password) {
+      let cred;
+      try {
+        cred = await createUserWithEmailAndPassword(auth, usernameToEmail(cleanUser), password);
+      } catch (err) {
+        if (err && err.code === 'auth/email-already-in-use') {
+          state.verifiedWaPhone = verifiedPhone;
+          $('regPhone').disabled = true;
+          $('sendOtpText').textContent = 'Selesaikan Pendaftaran';
+          setAuthMode('register');
+          showAuthAlert('Username sudah digunakan. Silakan ganti username lalu klik Selesaikan Pendaftaran.', '');
+          return;
+        }
+        throw err;
       }
 
       const batch = writeBatch(db);
       const now = serverTimestamp();
-      batch.set(doc(db, 'users', currentUser.uid), {
-        uid: currentUser.uid,
+      batch.set(doc(db, 'users', cred.user.uid), {
+        uid: cred.user.uid,
         username: cleanUser,
         fullName: cleanName,
-        phone: currentUser.phoneNumber || normPhone,
+        phone: verifiedPhone,
         phoneVerified: true,
         role: 'user',
         status: 0,
         createdAt: now,
         updatedAt: now
       });
-      batch.set(doc(db, 'usernames', cleanUser), { ownerUid: currentUser.uid, createdAt: now });
+      batch.set(doc(db, 'usernames', cleanUser), { ownerUid: cred.user.uid, createdAt: now });
       await batch.commit();
     }
 
@@ -2004,7 +1994,7 @@
       $('regPhone').addEventListener('input', (e) => {
         const p = normalizePhone(e.target.value);
         const prev = $('regPhonePreview');
-        prev.textContent = p ? 'Format tujuan SMS: ' + p : '';
+        prev.textContent = p ? 'Format tujuan WhatsApp: ' + p : '';
         prev.classList.toggle('hidden', !p);
       });
 
@@ -2048,7 +2038,7 @@
         }
       });
 
-      // Send Phone OTP
+      // Send WhatsApp OTP via Apps Script (Gratis via Fonnte / Meta Cloud API)
       const sendOtpHandler = async (e) => {
         if (e) e.preventDefault();
         const u = $('regUsername').value.trim().toLowerCase();
@@ -2059,46 +2049,45 @@
         if (!USERNAME_REGEX.test(u)) { showAuthAlert('Username harus 3–30 karakter (huruf kecil, angka, _).', ''); return; }
         if (pw.length < 6) { showAuthAlert('Password minimal 6 karakter.', ''); return; }
         if (name.length < 2) { showAuthAlert('Nama lengkap minimal 2 karakter.', ''); return; }
-        if (!PHONE_E164_REGEX.test(phone)) { showAuthAlert('Nomor HP tidak valid. Contoh: 081234567890.', ''); return; }
+        if (!PHONE_E164_REGEX.test(phone)) { showAuthAlert('Nomor WhatsApp tidak valid. Contoh: 081234567890.', ''); return; }
 
         const btn = $('sendOtpBtn');
         btn.disabled = true;
         setIcon('sendOtpIcon', 'loader-2', 'w-4 h-4 animate-spin');
-        $('sendOtpText').textContent = 'Memproses...';
+        $('sendOtpText').textContent = 'Mengirim OTP WhatsApp...';
         showAuthAlert('', '');
 
         try {
-          if (state.phoneVerifiedMidReg && auth.currentUser) {
-            await finalizeRegistration(u, name, phone, pw);
+          if (state.verifiedWaPhone) {
+            await finalizeRegistration(u, name, state.verifiedWaPhone, pw);
             return;
           }
-          if (state.recaptchaVerifier) {
-            try { state.recaptchaVerifier.clear(); } catch {}
-            state.recaptchaVerifier = null;
-          }
-          state.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-otp-container', { size: 'invisible' });
-          state.confirmationResult = await signInWithPhoneNumber(auth, phone, state.recaptchaVerifier);
+          const res = await gasPost({ action: 'sendWaOtp', phone, fullName: name, username: u });
           setAuthMode('otp');
           startOtpCooldown();
-          showAuthAlert('', 'Kode OTP 6 digit telah dikirim via SMS ke ' + phone + '.');
+          showAuthAlert('', res.message || ('Kode OTP 6 digit telah dikirim ke WhatsApp ' + phone + '.'));
         } catch (err) {
-          showAuthAlert(mapAuthError(err), '');
+          showAuthAlert(err && err.message ? err.message : 'Gagal mengirim OTP WhatsApp.', '');
         } finally {
           btn.disabled = false;
           setIcon('sendOtpIcon', 'user-plus', 'w-4 h-4');
-          $('sendOtpText').textContent = state.phoneVerifiedMidReg ? 'Selesaikan Pendaftaran' : 'Kirim Kode OTP ke No. HP';
+          $('sendOtpText').textContent = state.verifiedWaPhone ? 'Selesaikan Pendaftaran' : 'Kirim Kode OTP ke WhatsApp';
         }
       };
 
       $('registerForm').addEventListener('submit', sendOtpHandler);
       $('resendOtpBtn').addEventListener('click', sendOtpHandler);
 
-      // Verify OTP & Register
+      // Verify WhatsApp OTP & Register
       $('otpVerifyForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const code = $('otpCodeInput').value.replace(/\D/g, '');
-        if (code.length !== 6) { showAuthAlert('Masukkan 6 digit kode OTP dari SMS.', ''); return; }
-        if (!state.confirmationResult) { showAuthAlert('Sesi OTP berakhir. Kirim ulang kode OTP.', ''); return; }
+        if (code.length !== 6) { showAuthAlert('Masukkan 6 digit kode OTP dari WhatsApp.', ''); return; }
+
+        const u = $('regUsername').value.trim().toLowerCase();
+        const name = $('regFullName').value.trim();
+        const phone = normalizePhone($('regPhone').value);
+        const pw = $('regPassword').value;
 
         const btn = $('verifyOtpBtn');
         btn.disabled = true;
@@ -2106,14 +2095,10 @@
         $('verifyOtpText').textContent = 'Memverifikasi...';
         showAuthAlert('', '');
         try {
-          await state.confirmationResult.confirm(code);
-          state.phoneVerifiedMidReg = true;
-          await finalizeRegistration(
-            $('regUsername').value.trim().toLowerCase(),
-            $('regFullName').value.trim(),
-            normalizePhone($('regPhone').value),
-            $('regPassword').value
-          );
+          const verifyRes = await gasPost({ action: 'verifyWaOtp', phone, code });
+          const verifiedPhone = (verifyRes && verifyRes.phone) ? verifyRes.phone : phone;
+          state.verifiedWaPhone = verifiedPhone;
+          await finalizeRegistration(u, name, verifiedPhone, pw);
         } catch (err) {
           showAuthAlert(mapAuthError(err), '');
         } finally {
