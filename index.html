@@ -971,6 +971,8 @@
       autoScrollPointerHeld: false,
       autoScrollWheelPauseUntil: 0,
       isPlaying: false,
+      loadingAudio: false,
+      driveFallbackTriedId: null,
       isLooping: false,
       volume: 0.85,
       isMuted: false,
@@ -1044,11 +1046,40 @@
       return Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
     }
 
+    function extractGoogleDriveFileId(raw) {
+      const cleaned = String(raw || '').trim();
+      if (!cleaned || !/^https?:\/\//i.test(cleaned)) return null;
+      try {
+        const parsed = new URL(cleaned);
+        const host = parsed.hostname.toLowerCase();
+        const isDriveHost =
+          host === 'drive.google.com' ||
+          host === 'docs.google.com' ||
+          host === 'drive.usercontent.google.com' ||
+          host.endsWith('.drive.google.com');
+        if (!isDriveHost) return null;
+        const m = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) return m[1];
+        const idParam = parsed.searchParams.get('id');
+        if (idParam && /^[a-zA-Z0-9_-]+$/.test(idParam)) return idParam;
+      } catch {}
+      return null;
+    }
+
     function resolveMp3Url(raw) {
       const cleaned = String(raw || '').trim();
       if (!cleaned || !/^https?:\/\//i.test(cleaned) || /youtube\.com|youtu\.be/i.test(cleaned)) return null;
-      const m = cleaned.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) || cleaned.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/) || cleaned.match(/drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/);
-      return m && m[1] ? 'https://docs.google.com/uc?export=open&id=' + m[1] : cleaned;
+      const driveId = extractGoogleDriveFileId(cleaned);
+      return driveId ? 'https://drive.usercontent.google.com/download?id=' + driveId + '&export=download&confirm=t' : cleaned;
+    }
+
+    function base64ToAudioBlobUrl(base64Data, mimeType) {
+      const binary = atob(base64Data);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i += 1) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: mimeType || 'audio/mpeg' });
+      return URL.createObjectURL(blob);
     }
 
     function statusLabel(s) {
@@ -1259,16 +1290,82 @@
     }
 
     // =========================================================================
-    // REAL MP3 PLAYER
+    // REAL MP3 PLAYER (DENGAN FALLBACK STREAM GOOGLE DRIVE VIA APPS SCRIPT)
     // =========================================================================
+    const driveAudioBlobCache = new Map();
+    const driveAudioPendingMap = new Map();
+
+    async function fetchDriveAudioBlobUrl(driveFileId) {
+      if (driveAudioBlobCache.has(driveFileId)) return driveAudioBlobCache.get(driveFileId);
+      if (driveAudioPendingMap.has(driveFileId)) return driveAudioPendingMap.get(driveFileId);
+
+      const promise = (async () => {
+        const sep = DEFAULT_GAS_URL.includes('?') ? '&' : '?';
+        const res = await fetch(DEFAULT_GAS_URL + sep + 'action=getAudio&id=' + encodeURIComponent(driveFileId), { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('Gagal memuat audio dari server (' + res.status + ').');
+        const json = await res.json();
+        if (!json.success || !json.data || !json.data.base64Data) {
+          throw new Error(json.message || 'Gagal memuat file audio dari Google Drive.');
+        }
+        const blobUrl = base64ToAudioBlobUrl(json.data.base64Data, json.data.mimeType);
+        driveAudioBlobCache.set(driveFileId, blobUrl);
+        return blobUrl;
+      })().finally(() => {
+        driveAudioPendingMap.delete(driveFileId);
+      });
+
+      driveAudioPendingMap.set(driveFileId, promise);
+      return promise;
+    }
+
+    async function loadDriveAudioViaGas(driveFileId, targetSongId, autoPlay) {
+      state.loadingAudio = true;
+      renderPlayer();
+      try {
+        const blobUrl = await fetchDriveAudioBlobUrl(driveFileId);
+        const cur = getActiveSong();
+        if (!cur || cur.id !== targetSongId) return;
+        if (audioEl.src !== blobUrl) {
+          audioEl.src = blobUrl;
+          audioEl.volume = state.isMuted ? 0 : state.volume;
+          audioEl.load();
+        }
+        if (autoPlay) {
+          try {
+            await audioEl.play();
+          } catch (playErr) {
+            if (playErr && playErr.name === 'NotAllowedError') {
+              showToast('Audio siap diputar — klik tombol Play sekali lagi.', 'info');
+            } else {
+              showToast('Audio MP3 tidak dapat diputar.', 'err');
+            }
+          }
+        }
+      } catch (err) {
+        if (autoPlay) {
+          showToast(err && err.message ? err.message : 'Audio MP3 gagal dimuat. Pastikan Code.gs terbaru sudah di-deploy ulang.', 'err');
+        }
+      } finally {
+        const cur = getActiveSong();
+        if (!cur || cur.id === targetSongId) {
+          state.loadingAudio = false;
+          renderPlayer();
+        }
+      }
+    }
+
     function syncAudioForActiveSong() {
       const song = getActiveSong();
       const mp3 = song ? resolveMp3Url(song.mediaUrl) : null;
+      const driveId = song ? extractGoogleDriveFileId(song.mediaUrl) : null;
       audioEl.pause();
       audioEl.currentTime = 0;
       state.isPlaying = false;
+      state.loadingAudio = false;
+      state.driveFallbackTriedId = null;
       if (mp3) {
-        audioEl.src = mp3;
+        const cachedBlob = driveId ? driveAudioBlobCache.get(driveId) : null;
+        audioEl.src = cachedBlob || mp3;
         audioEl.volume = state.isMuted ? 0 : state.volume;
       } else {
         audioEl.removeAttribute('src');
@@ -1295,14 +1392,18 @@
       $('vinylAlbum').classList.toggle('hidden', !(song && song.album));
 
       $('playerTrackTitle').textContent = song ? song.title : 'Belum ada lagu terpilih';
-      $('playerTrackSubtitle').textContent = song ? (hasMp3 ? (song.artist || 'Koes Plus') : 'Audio MP3 belum tersedia') : 'Pilih lirik dari daftar';
-      $('playerStatusBadge').textContent = hasMp3 ? 'MP3' : 'KOSONG';
+      $('playerTrackSubtitle').textContent = song ? (state.loadingAudio ? 'Memuat audio MP3...' : (hasMp3 ? (song.artist || 'Koes Plus') : 'Audio MP3 belum tersedia')) : 'Pilih lirik dari daftar';
+      $('playerStatusBadge').textContent = state.loadingAudio ? 'MEMUAT...' : (hasMp3 ? 'MP3' : 'KOSONG');
 
-      $('seekSlider').disabled = !hasMp3;
+      $('seekSlider').disabled = !hasMp3 || state.loadingAudio;
       const playBtn = $('playPauseBtn');
-      playBtn.disabled = !hasMp3;
-      playBtn.title = hasMp3 ? (state.isPlaying ? 'Jeda MP3' : 'Putar MP3') : 'File MP3 belum tersedia untuk lagu ini';
-      setIcon('playPauseIconWrap', state.isPlaying && hasMp3 ? 'pause' : 'play', state.isPlaying && hasMp3 ? 'w-5 h-5' : 'w-5 h-5 ml-0.5');
+      playBtn.disabled = !hasMp3 || state.loadingAudio;
+      playBtn.title = state.loadingAudio ? 'Sedang memuat audio...' : (hasMp3 ? (state.isPlaying ? 'Jeda MP3' : 'Putar MP3') : 'File MP3 belum tersedia untuk lagu ini');
+      if (state.loadingAudio) {
+        setIcon('playPauseIconWrap', 'loader-2', 'w-5 h-5 animate-spin');
+      } else {
+        setIcon('playPauseIconWrap', state.isPlaying && hasMp3 ? 'pause' : 'play', state.isPlaying && hasMp3 ? 'w-5 h-5' : 'w-5 h-5 ml-0.5');
+      }
 
       $('prevTrackBtn').disabled = isDemoMode() || filtered.length < 2;
       $('nextTrackBtn').disabled = isDemoMode() || filtered.length < 2;
@@ -1320,7 +1421,7 @@
       const footer = $('playerFooterMeta');
       footer.classList.toggle('hidden', !song);
       if (song) {
-        $('footerAudioStatus').textContent = hasMp3 ? 'MP3 Siap Putar' : 'Belum Ada MP3';
+        $('footerAudioStatus').textContent = state.loadingAudio ? 'Memuat Audio...' : (hasMp3 ? 'MP3 Siap Putar' : 'Belum Ada MP3');
         $('footerUpdatedAt').textContent = song.updatedAt ? new Date(song.updatedAt).toLocaleDateString('id-ID') : '-';
       }
     }
@@ -2200,11 +2301,24 @@
       lyricsBox.addEventListener('wheel', () => { state.autoScrollWheelPauseUntil = performance.now() + 900; }, { passive: true });
 
       // MP3 Player
-      $('playPauseBtn').addEventListener('click', () => {
+      $('playPauseBtn').addEventListener('click', async () => {
         const song = getActiveSong();
-        if (!song || !resolveMp3Url(song.mediaUrl)) return;
-        if (audioEl.paused) audioEl.play().catch(() => showToast('Audio MP3 tidak dapat diputar.', 'err'));
-        else audioEl.pause();
+        if (!song || !resolveMp3Url(song.mediaUrl) || state.loadingAudio) return;
+        if (!audioEl.paused) {
+          audioEl.pause();
+          return;
+        }
+        try {
+          await audioEl.play();
+        } catch {
+          const driveId = extractGoogleDriveFileId(song.mediaUrl);
+          if (driveId && !String(audioEl.src || '').startsWith('blob:')) {
+            state.driveFallbackTriedId = driveId;
+            await loadDriveAudioViaGas(driveId, song.id, true);
+          } else {
+            showToast('Audio MP3 tidak dapat diputar. Pastikan tautan MP3 aktif & dapat diakses.', 'err');
+          }
+        }
       });
       $('prevTrackBtn').addEventListener('click', () => {
         if (isDemoMode()) return;
@@ -2236,6 +2350,14 @@
       audioEl.addEventListener('play', () => { state.isPlaying = true; renderPlayer(); });
       audioEl.addEventListener('pause', () => { state.isPlaying = false; renderPlayer(); });
       audioEl.addEventListener('loadedmetadata', () => { if (Number.isFinite(audioEl.duration)) $('durationLabel').textContent = formatSeconds(audioEl.duration); });
+      audioEl.addEventListener('error', () => {
+        const song = getActiveSong();
+        const driveId = song ? extractGoogleDriveFileId(song.mediaUrl) : null;
+        if (driveId && !String(audioEl.src || '').startsWith('blob:') && state.driveFallbackTriedId !== driveId) {
+          state.driveFallbackTriedId = driveId;
+          loadDriveAudioViaGas(driveId, song.id, false);
+        }
+      });
       audioEl.addEventListener('timeupdate', () => {
         $('currentTimeLabel').textContent = formatSeconds(audioEl.currentTime);
         if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
