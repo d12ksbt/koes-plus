@@ -741,7 +741,7 @@
               <span>Audio MP3 / MPEG (Unggah File atau Tempel Tautan)</span>
             </div>
             <div class="flex items-center gap-2">
-              <input id="formMp3File" type="file" accept=".mp3,.mpeg,.m4a,.wav,.ogg,.aac" class="sr-only" />
+              <input id="formMp3File" type="file" class="sr-only" />
               <label id="pickMp3FileBtn" for="formMp3File" class="cursor-pointer px-3 py-1.5 rounded-lg border theme-border theme-surface text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-85 transition select-none">
                 <i data-lucide="upload" class="w-3.5 h-3.5 theme-accent-text"></i>
                 <span>Pilih File Audio</span>
@@ -749,8 +749,8 @@
             </div>
           </div>
 
-          <p class="text-[11px] theme-muted">
-            Bisa klik <strong>Pilih File Audio</strong> atau langsung <strong>tarik &amp; lepas (drag &amp; drop)</strong> file MP3/MPEG/M4A ke kotak ini (maks. 15 MB).
+          <p class="text-[11px] theme-muted leading-relaxed">
+            Pilih lewat tombol <strong>Pilih File Audio</strong>, atau tanpa jendela Open: <strong>tarik &amp; lepas (drag &amp; drop)</strong> file MP3/MPEG/M4A ke area ini, atau salin file di Explorer (<strong>Ctrl+C</strong>) lalu tempel di sini (<strong>Ctrl+V</strong>) — maks. 15 MB.
           </p>
 
           <div id="selectedMp3Row" class="hidden rounded-lg border theme-border theme-surface px-3 py-2.5 flex-wrap items-center justify-between gap-2 text-xs">
@@ -1683,6 +1683,7 @@
 
     function openSongForm(song) {
       if (!state.isAdmin) return;
+      if (state.autoScrollOn) stopAutoScroll();
       $('songFormError').classList.add('hidden');
       $('songFormTitle').textContent = song ? 'Edit Lirik & Audio MP3' : 'Tambah Lirik Lagu';
       $('songFormSubmitLabel').textContent = song ? 'Simpan Perubahan' : 'Simpan Lirik';
@@ -2389,24 +2390,45 @@
       });
 
       const dropZone = $('mp3DropZone');
-      ['dragenter', 'dragover'].forEach((evName) => {
-        dropZone.addEventListener(evName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!$('formMp3File').disabled) dropZone.classList.add('theme-accent-soft');
-        });
+      const isSongFormModalOpen = () => !$('songFormModal').classList.contains('hidden');
+      let songFormDragDepth = 0;
+
+      window.addEventListener('dragenter', (e) => {
+        if (!isSongFormModalOpen()) return;
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault();
+        songFormDragDepth += 1;
+        if (!$('formMp3File').disabled) dropZone.classList.add('theme-accent-soft');
       });
-      ['dragleave', 'drop'].forEach((evName) => {
-        dropZone.addEventListener(evName, (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dropZone.classList.remove('theme-accent-soft');
-        });
+      window.addEventListener('dragover', (e) => {
+        if (!isSongFormModalOpen()) return;
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        if (!$('formMp3File').disabled) dropZone.classList.add('theme-accent-soft');
       });
-      dropZone.addEventListener('drop', (e) => {
+      window.addEventListener('dragleave', (e) => {
+        if (!isSongFormModalOpen()) return;
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault();
+        songFormDragDepth = Math.max(0, songFormDragDepth - 1);
+        if (songFormDragDepth === 0) dropZone.classList.remove('theme-accent-soft');
+      });
+      window.addEventListener('drop', (e) => {
+        if (!isSongFormModalOpen()) return;
+        e.preventDefault();
+        songFormDragDepth = 0;
+        dropZone.classList.remove('theme-accent-soft');
         if ($('formMp3File').disabled) return;
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0] ? e.dataTransfer.files[0] : null;
         if (file) handlePickedAudioFile(file);
+      });
+      window.addEventListener('paste', (e) => {
+        if (!isSongFormModalOpen() || $('formMp3File').disabled) return;
+        const files = e.clipboardData && e.clipboardData.files;
+        if (!files || files.length === 0) return;
+        e.preventDefault();
+        handlePickedAudioFile(files[0]);
       });
 
       $('uploadMp3NowBtn').addEventListener('click', async () => {
